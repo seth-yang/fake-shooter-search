@@ -211,7 +211,7 @@ docker compose up -d --build
 docker compose logs -f subtitle-finder
 ```
 
-Relative paths are resolved from the `docker/` directory. `database/`, `logs/`, `run/`, and `downloaded/` are persisted under `DATA_DIR`. Use a single container instance: SQLite and local subtitle writes are not designed for multiple replicas sharing the same state.
+Relative paths are resolved from the `docker/` directory. `database/`, `logs/`, `run/`, and `downloaded/` are persisted under `DATA_DIR` and are created automatically if missing. The `MEDIA_HOST_DIR` source must already exist. Use a single container instance: SQLite and local subtitle writes are not designed for multiple replicas sharing the same state.
 
 ## One-shot Docker image build
 

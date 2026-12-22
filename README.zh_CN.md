@@ -211,7 +211,7 @@ docker compose up -d --build
 docker compose logs -f subtitle-finder
 ```
 
-所有相对路径都相对于 `docker/` 目录解析。`database/`、`logs/`、`run/` 和 `downloaded/` 会持久化在 `DATA_DIR` 下。请使用单实例部署：SQLite 和本地字幕写入不支持多个副本共享同一份状态。
+所有相对路径都相对于 `docker/` 目录解析。`database/`、`logs/`、`run/` 和 `downloaded/` 会持久化在 `DATA_DIR` 下，目录不存在时 Docker 会自动创建；`MEDIA_HOST_DIR` 指向的媒体目录必须已存在。请使用单实例部署：SQLite 和本地字幕写入不支持多个副本共享同一份状态。
 
 ## 一键构建 Docker 镜像
 
