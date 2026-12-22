@@ -130,7 +130,7 @@ Windows 使用 `subtitle-finder.bat`，命令相同。
 - `stop`：通过 `--shutdown` 优雅停止，最多等待 `STOP_TIMEOUT` 秒（默认 30）；脚本会强制 DSI 停止客户端解析到 loopback，以便连接只绑定在 `127.0.0.1` 的停止端口
 - `run`：前台运行，适合容器使用
 - 默认 JVM 参数为 `-Xms128m -Xmx512m`
-- `help` 查看脚本帮助；`--help` / `-h` 会透传给 DSI 程序，用于查看程序自身参数
+- `help` 查看脚本帮助；其余参数（`--help`、`-h`、`-V`、DSI 选项等）都会原样透传给 DSI 程序
 
 常用环境变量：
 

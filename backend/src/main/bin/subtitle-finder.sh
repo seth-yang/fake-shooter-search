@@ -172,6 +172,7 @@ Commands:
   run [args...]       Run $APP_NAME in foreground
   help                Show this script help
   --help, -h          Show application (DSI) help
+  other args          Passed through to the application (e.g. -V)
 
 Environment overrides:
   JAVA_HOME / JAVA    Java executable
@@ -182,6 +183,11 @@ Environment overrides:
   STOP_TIMEOUT        Seconds to wait for graceful shutdown (default: $STOP_TIMEOUT)
 EOF
 }
+
+if [ $# -eq 0 ]; then
+    usage
+    exit 1
+fi
 
 case "${1:-}" in
     start)
@@ -209,7 +215,7 @@ case "${1:-}" in
         run_app "$@"
         ;;
     *)
-        usage
-        exit 1
+        # 未知参数一律透传给 DSI 主程序，例如 -V 或 --config 等
+        run_app "$@"
         ;;
 esac

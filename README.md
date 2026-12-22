@@ -130,7 +130,7 @@ On Windows, use `subtitle-finder.bat` with the same commands.
 - `stop` calls the application with `--shutdown` for a graceful stop and waits up to `STOP_TIMEOUT` seconds (default 30); the scripts force loopback resolution for DSI's shutdown client so it can reach the shutdown server bound to `127.0.0.1`
 - `run` keeps Java in the foreground, which is suitable for containers
 - Default JVM options are `-Xms128m -Xmx512m`
-- `help` shows the script help; `--help` / `-h` is forwarded to the DSI application so its own options are visible
+- `help` shows the script help; all other arguments (`--help`, `-h`, `-V`, DSI options, etc.) are forwarded to the DSI application
 
 Useful environment variables:
 

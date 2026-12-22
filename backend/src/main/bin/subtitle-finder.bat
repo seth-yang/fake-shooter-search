@@ -67,8 +67,9 @@ if /I "%ACTION%"=="run" goto :do_run
 if /I "%ACTION%"=="help" goto :do_help
 if /I "%ACTION%"=="--help" goto :do_app_help
 if /I "%ACTION%"=="-h" goto :do_app_help
-echo ERROR: unknown command: %ACTION%
-goto :usage
+rem Unknown args are passed through to the application, e.g. -V
+set "EXTRA_ARGS=%ACTION%!EXTRA_ARGS!"
+goto :do_run
 
 :do_help
 call :usage
@@ -266,6 +267,7 @@ echo   status              Show %APP_NAME% running status
 echo   run [args...]       Run %APP_NAME% in foreground
 echo   help                Show this script help
 echo   --help, -h          Show application (DSI) help
+echo   other args          Passed through to application, e.g. -V
 echo.
 echo Environment overrides:
 echo   JAVA_HOME / JAVA    Java executable
