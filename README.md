@@ -215,9 +215,9 @@ Relative paths are resolved from the `docker/` directory. `database/`, `logs/`, 
 
 ## One-shot Docker image build
 
-Both scripts perform the whole pipeline: clone from GitHub, build the frontend, build the backend and its `lib/` directory, then build the Docker image. They use a temporary clone and clean it up when finished.
+Both scripts build the frontend, backend, and Docker image from the **current checkout** by default, so cloning is skipped. If the script is not run inside a checkout, or if `CLONE_MODE=clone` is set, it clones into a temporary directory and cleans it up when finished.
 
-Requirements: `git`, Node.js/npm, Java, Docker, and Maven (`mvn` on `PATH`, or set `MVN_CMD` / `MAVEN_HOME`).
+Requirements: Node.js/npm, Java, Docker, and Maven (`mvn` on `PATH`, or set `MVN_CMD` / `MAVEN_HOME`). `git` is needed only in clone mode.
 
 Linux/macOS/Git Bash:
 
@@ -235,20 +235,22 @@ docker\build-docker.bat
 Useful overrides (shell / batch):
 
 ```bash
-export REPO_URL=https://github.com/seth-yang/fake-shooter-search.git
-export BRANCH=main
+export CLONE_MODE=local          # auto (default) | local | clone
+export REPO_DIR=/path/to/checkout
 export IMAGE=subtitle-finder:latest
 export MVN_CMD=/opt/maven/bin/mvn
-export KEEP_WORKDIR=1
 docker/build-docker.sh
 ```
 
 ```bat
+set CLONE_MODE=clone
+set REPO_URL=https://github.com/seth-yang/fake-shooter-search.git
+set BRANCH=main
 set MVN_CMD=D:\apache\apache-maven-3.9.5\bin\mvn.cmd
 docker\build-docker.bat
 ```
 
-Set `KEEP_WORKDIR=1` to keep the temporary clone for inspection. The scripts build the image only; they do not start the container.
+`CLONE_MODE=auto` detects a Git checkout and uses it; otherwise it clones. `KEEP_WORKDIR=1` keeps the temporary clone for inspection in clone mode. The scripts build the image only; they do not start the container.
 
 ## HTTP API
 

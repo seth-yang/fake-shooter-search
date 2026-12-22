@@ -1,25 +1,43 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
 
-rem One-shot build: clone from GitHub, build backend and frontend, build Docker image.
+rem One-shot build: build backend and frontend, then build Docker image.
+rem By default the current checkout is used; set CLONE_MODE=clone to clone into a temporary directory.
 rem Override with environment variables:
-rem   REPO_URL, BRANCH, IMAGE, MVN_CMD, MAVEN_HOME, JAVA_HOME, KEEP_WORKDIR
+rem   CLONE_MODE=auto^|local^|clone, REPO_DIR, REPO_URL, BRANCH, IMAGE,
+rem   MVN_CMD, MAVEN_HOME, JAVA_HOME, KEEP_WORKDIR
 
 if not defined REPO_URL set "REPO_URL=https://github.com/seth-yang/fake-shooter-search.git"
 if not defined BRANCH set "BRANCH=main"
 if not defined IMAGE set "IMAGE=subtitle-finder:latest"
+if not defined CLONE_MODE set "CLONE_MODE=auto"
 if not defined KEEP_WORKDIR set "KEEP_WORKDIR=0"
 
 set "EXIT_CODE=1"
 set "BUILD_ID=%RANDOM%%RANDOM%%RANDOM%"
-set "WORK_DIR=%TEMP%\subtitle-finder-build-%BUILD_ID%"
-set "SRC_DIR=%WORK_DIR%\src"
+set "WORK_DIR="
+set "SCRIPT_DIR=%~dp0"
+if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
+for %%I in ("%SCRIPT_DIR%\..") do set "DEFAULT_REPO=%%~fI"
+if not defined REPO_DIR set "REPO_DIR=%DEFAULT_REPO%"
 
-where git >NUL 2>&1
-if errorlevel 1 (
-    echo ERROR: git not found in PATH
+if /I "%CLONE_MODE%"=="auto" (
+    git -C "%REPO_DIR%" rev-parse --is-inside-work-tree >NUL 2>&1
+    if errorlevel 1 (
+        set "CLONE_MODE=clone"
+    ) else (
+        set "CLONE_MODE=local"
+    )
+)
+if /I "%CLONE_MODE%"=="skip" set "CLONE_MODE=local"
+if /I "%CLONE_MODE%"=="none" set "CLONE_MODE=local"
+if /I "%CLONE_MODE%"=="fresh" set "CLONE_MODE=clone"
+if /I "%CLONE_MODE%"=="force" set "CLONE_MODE=clone"
+if /I not "%CLONE_MODE%"=="local" if /I not "%CLONE_MODE%"=="clone" (
+    echo ERROR: invalid CLONE_MODE: %CLONE_MODE% ^(expected auto, local or clone^)
     goto :done
 )
+
 where npm >NUL 2>&1
 if errorlevel 1 (
     echo ERROR: npm not found in PATH
@@ -29,6 +47,14 @@ where docker >NUL 2>&1
 if errorlevel 1 (
     echo ERROR: docker not found in PATH
     goto :done
+)
+
+if /I "%CLONE_MODE%"=="clone" (
+    where git >NUL 2>&1
+    if errorlevel 1 (
+        echo ERROR: git not found in PATH
+        goto :done
+    )
 )
 
 if defined JAVA_HOME (
@@ -59,15 +85,31 @@ if not defined MVN_CMD (
     goto :done
 )
 
-echo [1/5] Cloning %REPO_URL% ^(%BRANCH%^)
-if exist "%WORK_DIR%" rmdir /S /Q "%WORK_DIR%" >NUL 2>&1
-call git clone --depth 1 --branch "%BRANCH%" "%REPO_URL%" "%SRC_DIR%"
-if errorlevel 1 (
-    echo ERROR: git clone failed
+set "SRC_DIR=%REPO_DIR%"
+if /I "%CLONE_MODE%"=="clone" (
+    set "WORK_DIR=%TEMP%\subtitle-finder-build-%BUILD_ID%"
+    set "SRC_DIR=!WORK_DIR!\src"
+    if exist "!WORK_DIR!" rmdir /S /Q "!WORK_DIR!" >NUL 2>&1
+    echo [1/5] Cloning %REPO_URL% ^(%BRANCH%^)
+    call git clone --depth 1 --branch "%BRANCH%" "%REPO_URL%" "!SRC_DIR!"
+    if errorlevel 1 (
+        echo ERROR: git clone failed
+        goto :done
+    )
+) else (
+    echo [1/5] Using local repository %SRC_DIR% ^(clone skipped^)
+)
+
+if not exist "%SRC_DIR%\docker\Dockerfile" (
+    echo ERROR: not a subtitle-finder checkout: %SRC_DIR%
     goto :done
 )
-if not exist "%SRC_DIR%\docker\Dockerfile" (
-    echo ERROR: cloned repository has no docker/Dockerfile
+if not exist "%SRC_DIR%\backend\pom.xml" (
+    echo ERROR: backend\pom.xml not found in %SRC_DIR%
+    goto :done
+)
+if not exist "%SRC_DIR%\subtitle-finder\package.json" (
+    echo ERROR: subtitle-finder\package.json not found in %SRC_DIR%
     goto :done
 )
 
@@ -95,7 +137,7 @@ if errorlevel 1 (
 )
 popd
 if not exist "%SRC_DIR%\subtitle-finder\dist\index.html" (
-    echo ERROR: frontend build did not produce dist/index.html
+    echo ERROR: frontend build did not produce dist\index.html
     goto :done
 )
 
@@ -129,9 +171,11 @@ echo [5/5] Done: %IMAGE%
 set "EXIT_CODE=0"
 
 :done
-if /I "%KEEP_WORKDIR%"=="1" (
-    echo Work directory kept: %WORK_DIR%
-) else (
-    if exist "%WORK_DIR%" rmdir /S /Q "%WORK_DIR%" >NUL 2>&1
+if defined WORK_DIR (
+    if /I "%KEEP_WORKDIR%"=="1" (
+        echo Work directory kept: %WORK_DIR%
+    ) else (
+        if exist "%WORK_DIR%" rmdir /S /Q "%WORK_DIR%" >NUL 2>&1
+    )
 )
 endlocal & exit /b %EXIT_CODE%

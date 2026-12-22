@@ -215,9 +215,9 @@ docker compose logs -f subtitle-finder
 
 ## 一键构建 Docker 镜像
 
-两个脚本都会一次完成整个流程：从 GitHub 克隆代码、构建前端、构建后端并准备 `lib/` 目录，最后构建 Docker 镜像。脚本使用临时目录 clone，完成后自动清理。
+两个脚本默认直接使用**当前已 clone 的仓库**，跳过 clone，依次构建前端、后端和 Docker 镜像。如果脚本不在 Git 仓库中运行，或显式设置 `CLONE_MODE=clone`，才会克隆到临时目录并在完成后清理。
 
-需要本机可用：`git`、Node.js/npm、Java、Docker 和 Maven（`mvn` 在 `PATH` 中，或设置 `MVN_CMD` / `MAVEN_HOME`）。
+需要本机可用：Node.js/npm、Java、Docker 和 Maven（`mvn` 在 `PATH` 中，或设置 `MVN_CMD` / `MAVEN_HOME`）。clone 模式才需要 `git`。
 
 Linux/macOS/Git Bash：
 
@@ -235,20 +235,22 @@ docker\build-docker.bat
 常用覆盖参数（shell / batch）：
 
 ```bash
-export REPO_URL=https://github.com/seth-yang/fake-shooter-search.git
-export BRANCH=main
+export CLONE_MODE=local          # auto（默认） | local | clone
+export REPO_DIR=/path/to/checkout
 export IMAGE=subtitle-finder:latest
 export MVN_CMD=/opt/maven/bin/mvn
-export KEEP_WORKDIR=1
 docker/build-docker.sh
 ```
 
 ```bat
+set CLONE_MODE=clone
+set REPO_URL=https://github.com/seth-yang/fake-shooter-search.git
+set BRANCH=main
 set MVN_CMD=D:\apache\apache-maven-3.9.5\bin\mvn.cmd
 docker\build-docker.bat
 ```
 
-设置 `KEEP_WORKDIR=1` 可保留临时 clone 以便检查。脚本只构建镜像，不会启动容器。
+`CLONE_MODE=auto` 会检测当前目录是否为 Git 仓库：是则使用本地仓库，否则才 clone。clone 模式下可用 `KEEP_WORKDIR=1` 保留临时目录。脚本只构建镜像，不会启动容器。
 
 ## HTTP API
 
