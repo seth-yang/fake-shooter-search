@@ -123,7 +123,8 @@ Useful environment variables:
 Open:
 
 ```text
-http://<host>:56789/subtitle-finder/
+http://<host>:56789/subtitle-finder/   # native deployment
+http://<host>:2280/subtitle-finder/    # Docker Compose deployment
 ```
 
 The initial administrator account is:
@@ -195,7 +196,7 @@ cp target/*.jar target/dist/lib/    # PowerShell: Copy-Item target\*.jar target\
 Create `docker/.env` if you want to override defaults:
 
 ```dotenv
-HTTP_PORT=56789
+HTTP_PORT=2280
 TZ=Asia/Shanghai
 ASSRT_TOKEN=your-token
 MEDIA_ROOTS=/media

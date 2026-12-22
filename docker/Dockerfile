@@ -13,7 +13,9 @@ COPY subtitle-finder/dist/ /usr/share/nginx/html/subtitle-finder/
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/entrypoint.sh ./bin/entrypoint.sh
 
-RUN chmod +x /opt/subtitle-finder/bin/subtitle-finder.sh /opt/subtitle-finder/bin/entrypoint.sh
+RUN chmod +x /opt/subtitle-finder/bin/subtitle-finder.sh /opt/subtitle-finder/bin/entrypoint.sh \
+    && mkdir -p /tmp/nginx \
+    && chmod 1777 /tmp/nginx
 
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \

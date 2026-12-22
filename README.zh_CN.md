@@ -123,7 +123,8 @@ Windows 使用 `subtitle-finder.bat`，命令相同。
 访问：
 
 ```text
-http://<主机>:56789/subtitle-finder/
+http://<主机>:56789/subtitle-finder/   # 原生部署
+http://<主机>:2280/subtitle-finder/    # Docker Compose 部署
 ```
 
 初始管理员账号：
@@ -195,7 +196,7 @@ cp target/*.jar target/dist/lib/    # PowerShell: Copy-Item target\*.jar target\
 需要覆盖默认值时，创建 `docker/.env`：
 
 ```dotenv
-HTTP_PORT=56789
+HTTP_PORT=2280
 TZ=Asia/Shanghai
 ASSRT_TOKEN=your-token
 MEDIA_ROOTS=/media
