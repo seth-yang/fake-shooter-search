@@ -1,0 +1,53 @@
+# Usage:
+#   docker compose -f docker/docker-compose.yml up -d --build
+#
+# Before building the image, prepare these directories in the repository root:
+#   - subtitle-finder/dist/              output of `npm run build`
+#   - backend/target/dist/lib/           project jar plus all Maven dependencies
+#
+# All relative paths are resolved from the directory containing this file.
+# Environment variables can be set in a .env file next to this compose file:
+#   HTTP_PORT=56789
+#   TZ=Asia/Shanghai
+#   ASSRT_TOKEN=your-token
+#   MEDIA_ROOTS=/media
+#   MEDIA_HOST_DIR=D:\media
+#   DATA_DIR=./data
+#   JAVA_OPTS=-Xms128m -Xmx512m -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8
+
+services:
+  subtitle-finder:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: subtitle-finder:latest
+    container_name: subtitle-finder
+    restart: unless-stopped
+    working_dir: /opt/subtitle-finder/bin
+    command: ["run"]
+    stop_grace_period: 40s
+    # Uncomment and adjust for non-root execution on Linux:
+    # user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "${HTTP_PORT:-56789}:56789"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      ASSRT_TOKEN: ${ASSRT_TOKEN:-}
+      MEDIA_ROOTS: ${MEDIA_ROOTS:-/media}
+      JAVA_OPTS: ${JAVA_OPTS:--Xms128m -Xmx512m -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8}
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:-./data}/database
+        target: /opt/subtitle-finder/database
+      - type: bind
+        source: ${DATA_DIR:-./data}/logs
+        target: /opt/subtitle-finder/logs
+      - type: bind
+        source: ${DATA_DIR:-./data}/run
+        target: /opt/subtitle-finder/run
+      - type: bind
+        source: ${DATA_DIR:-./data}/downloaded
+        target: /opt/subtitle-finder/downloaded
+      - type: bind
+        source: ${MEDIA_HOST_DIR:-../media}
+        target: /media
