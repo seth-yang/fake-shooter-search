@@ -54,7 +54,7 @@ npm install
 npm run dev
 ```
 
-Vite 默认在 `http://localhost:5173` 提供界面，并把 `/subtitle-finder` 代理到 `http://127.0.0.1:56789`。可以用 `VITE_BACKEND_TARGET` 修改代理目标，用 `VITE_API_BASE` 修改 API 基础路径。
+Vite 默认在 `http://localhost:5173` 提供界面，并把 `/subtitle-finder` 代理到 `http://127.0.0.1:56789`。可以用 `VITE_BACKEND_TARGET` 修改代理目标，用 `VITE_API_BASE` 修改 API 基础路径。生产构建也会用 `VITE_API_BASE` 作为静态资源与路由的基础路径（默认 `/subtitle-finder/`），这是应用在后端 context-path 下正常工作的必要条件。
 
 构建前端：
 
@@ -177,7 +177,7 @@ set MEDIA_ROOTS=D:\media,E:\shows
 
 ## Docker 说明
 
-`docker/docker-compose.yml` 会通过 `docker/Dockerfile` 构建镜像。管理脚本、配置、后端依赖和前端构建产物都会复制进镜像；只有持久化数据和媒体目录使用宿主机挂载。
+`docker/docker-compose.yml` 会通过 `docker/Dockerfile` 构建镜像。镜像中安装 nginx：前端产物复制到 `/usr/share/nginx/html/subtitle-finder`，由 nginx 在容器 2280 端口提供静态资源；`/subtitle-finder/(user|manage|api)/` 会代理到内部 56789 端口的 Java 后端。这样静态资源（包括无扩展名文件）完全由 nginx 处理。宿主机 `HTTP_PORT` 映射到 nginx 的 2280 端口；只有持久化数据和媒体目录使用宿主机挂载。如果启用了 `user` 设置，请确保 `DATA_DIR` 目录对该 UID/GID 可写。
 
 构建前先准备前后端产物：
 

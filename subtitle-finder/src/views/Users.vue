@@ -64,8 +64,8 @@
         title="修改密码"
         style="width: 420px; max-width: calc(100vw - 32px)"
     >
-        <n-form label-placement="left" label-width="92">
-            <n-form-item label="当前密码" required>
+        <n-form label-placement="left" label-width="120">
+            <n-form-item label="当前密码" required label-style="white-space: nowrap">
                 <n-input
                     v-model:value="passwordForm.currentPassword"
                     type="password"
@@ -73,7 +73,7 @@
                     placeholder="请输入当前密码"
                 />
             </n-form-item>
-            <n-form-item label="新密码" required>
+            <n-form-item label="新密码" required label-style="white-space: nowrap">
                 <n-input
                     v-model:value="passwordForm.newPassword"
                     type="password"
@@ -81,7 +81,7 @@
                     placeholder="至少 6 位"
                 />
             </n-form-item>
-            <n-form-item label="确认新密码" required>
+            <n-form-item label="确认新密码" required label-style="white-space: nowrap">
                 <n-input
                     v-model:value="passwordForm.confirmPassword"
                     type="password"

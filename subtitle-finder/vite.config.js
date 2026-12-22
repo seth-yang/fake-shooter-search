@@ -6,9 +6,12 @@ import {NaiveUiResolver} from 'unplugin-vue-components/resolvers'
 import {fileURLToPath, URL} from 'node:url'
 
 const apiBase = (process.env.VITE_API_BASE || '/subtitle-finder').replace(/\/$/, '')
+const publicBase = apiBase ? `${apiBase}/` : '/'
 const backendTarget = process.env.VITE_BACKEND_TARGET || 'http://127.0.0.1:56789'
 
-export default defineConfig ({
+export default defineConfig (({command}) => ({
+    // 生产构建使用与后端 context-path 一致的资源前缀，开发服务器仍从根路径访问
+    base: command === 'build' ? publicBase : '/',
     plugins: [
         vue (),
         // 自动引入 naive-ui 的组件，不用手写 import
@@ -39,4 +42,4 @@ export default defineConfig ({
             }
         }
     }
-})
+}))

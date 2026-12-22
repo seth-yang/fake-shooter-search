@@ -1,7 +1,7 @@
 <template>
     <n-config-provider
         :theme="isDark ? darkTheme : null"
-        :theme-overrides="themeOverrides"
+        :theme-overrides="activeThemeOverrides"
         :locale="zhCN"
         :date-locale="dateZhCN"
     >
@@ -83,7 +83,7 @@ const navItems = computed(() => {
 })
 
 // 主题定制：纯 JS 对象，不用 SCSS 变量
-const themeOverrides = {
+const commonThemeOverrides = {
     common: {
         primaryColor: '#2563eb',
         primaryColorHover: '#3b82f6',
@@ -91,6 +91,46 @@ const themeOverrides = {
         borderRadius: '8px'
     }
 }
+
+// 暗色主题使用更柔和的深灰蓝背景，并降低正文与背景的对比强度
+const darkCommonOverrides = {
+    ...commonThemeOverrides.common,
+    bodyColor: '#202633',
+    cardColor: '#282f3d',
+    modalColor: '#2c3342',
+    popoverColor: '#2c3342',
+    tableColor: '#282f3d',
+    tableColorStriped: '#2b3241',
+    tableHeaderColor: '#303747',
+    inputColor: '#303848',
+    actionColor: '#303747',
+    hoverColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: '#3a4354',
+    dividerColor: '#3a4354',
+    textColorBase: '#dbe2ee',
+    textColor1: '#dbe2ee',
+    textColor2: '#b9c3d3',
+    textColor3: '#98a4b6'
+}
+
+// 暗色主题下主色按钮和 secondary 主色按钮的文字需要显式提亮
+const darkThemeOverrides = {
+    common: darkCommonOverrides,
+    Button: {
+        textColorPrimary: '#ffffff',
+        textColorHoverPrimary: '#ffffff',
+        textColorPressedPrimary: '#ffffff',
+        textColorFocusPrimary: '#ffffff',
+        textColorDisabledPrimary: 'rgba(255, 255, 255, 0.65)',
+        textColorTextPrimary: '#93c5fd',
+        textColorTextHoverPrimary: '#bfdbfe',
+        textColorTextPressedPrimary: '#60a5fa',
+        textColorTextFocusPrimary: '#bfdbfe',
+        textColorTextDisabledPrimary: 'rgba(147, 197, 253, 0.55)'
+    }
+}
+
+const activeThemeOverrides = computed(() => isDark.value ? darkThemeOverrides : commonThemeOverrides)
 
 async function signOut () {
     try {
@@ -102,6 +142,10 @@ async function signOut () {
 </script>
 
 <style scoped>
+.is-dark {
+    background-color: #202633;
+}
+
 .header {
     display: flex;
     align-items: center;

@@ -16,32 +16,31 @@
 #   JAVA_OPTS=-Xms128m -Xmx512m -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8
 
 services:
-  subtitle-finder:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
-    image: subtitle-finder:latest
-    container_name: subtitle-finder
-    restart: unless-stopped
-    working_dir: /opt/subtitle-finder/bin
-    command: ["run"]
-    stop_grace_period: 40s
-    # Uncomment and adjust for non-root execution on Linux:
-    # user: "${UID:-1000}:${GID:-1000}"
-    ports:
-      - "${HTTP_PORT:-56789}:56789"
-    environment:
-      TZ: ${TZ:-Asia/Shanghai}
-      ASSRT_TOKEN: ${ASSRT_TOKEN:-}
-      MEDIA_ROOTS: ${MEDIA_ROOTS:-/media}
-      JAVA_OPTS: ${JAVA_OPTS:--Xms128m -Xmx512m -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8}
-    volumes:
-      # Short syntax lets Docker create these persistent directories automatically.
-      - ${DATA_DIR:-./data}/database:/opt/subtitle-finder/database
-      - ${DATA_DIR:-./data}/logs:/opt/subtitle-finder/logs
-      - ${DATA_DIR:-./data}/run:/opt/subtitle-finder/run
-      - ${DATA_DIR:-./data}/downloaded:/opt/subtitle-finder/downloaded
-      # The media source must already exist; keep long syntax so a bad path fails loudly.
-      - type: bind
-        source: ${MEDIA_HOST_DIR:-../media}
-        target: /media
+    subtitle-finder:
+        build:
+            context: ..
+            dockerfile: docker/Dockerfile
+        image: subtitle-finder:latest
+        container_name: subtitle-finder
+        restart: unless-stopped
+        stop_grace_period: 40s
+        # Uncomment and adjust for non-root execution on Linux:
+        user: "${UID:-1000}:${GID:-1000}"
+        ports:
+            # nginx serves the UI on port 2280; the Java API stays internal on 56789
+            - "${HTTP_PORT:-56789}:2280"
+        environment:
+            TZ: ${TZ:-Asia/Shanghai}
+            ASSRT_TOKEN: ${ASSRT_TOKEN:-}
+            MEDIA_ROOTS: ${MEDIA_ROOTS:-/media}
+            JAVA_OPTS: ${JAVA_OPTS:--Xms128m -Xmx512m -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8}
+        volumes:
+            # Short syntax lets Docker create these persistent directories automatically.
+            - ${DATA_DIR:-./data}/database:/opt/subtitle-finder/database
+            - ${DATA_DIR:-./data}/logs:/opt/subtitle-finder/logs
+            - ${DATA_DIR:-./data}/run:/opt/subtitle-finder/run
+            - ${DATA_DIR:-./data}/downloaded:/opt/subtitle-finder/downloaded
+            # The media source must already exist; keep long syntax so a bad path fails loudly.
+            - type: bind
+              source: ${MEDIA_HOST_DIR:-../media}
+              target: /media
