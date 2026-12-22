@@ -60,8 +60,20 @@ if /I "%ACTION%"=="stop" goto :do_stop
 if /I "%ACTION%"=="restart" goto :do_restart
 if /I "%ACTION%"=="status" goto :do_status
 if /I "%ACTION%"=="run" goto :do_run
+if /I "%ACTION%"=="help" goto :do_help
+if /I "%ACTION%"=="--help" goto :do_app_help
+if /I "%ACTION%"=="-h" goto :do_app_help
 echo ERROR: unknown command: %ACTION%
 goto :usage
+
+:do_help
+call :usage
+exit /b 0
+
+:do_app_help
+set "EXTRA_ARGS=--help !EXTRA_ARGS!"
+call :run_app
+exit /b %errorlevel%
 
 :do_start
 call :start_app
@@ -222,7 +234,7 @@ if errorlevel 1 exit /b 1
 exit /b 0
 
 :usage
-echo Usage: %~nx0 {start^|stop^|restart^|status^|run} [args...]
+echo Usage: %~nx0 {start^|stop^|restart^|status^|run^|help} [args...]
 echo.
 echo Commands:
 echo   start [args...]     Start %APP_NAME% in background
@@ -230,6 +242,8 @@ echo   stop                Stop %APP_NAME% via %MAIN_CLASS% --shutdown
 echo   restart [args...]   Restart %APP_NAME%
 echo   status              Show %APP_NAME% running status
 echo   run [args...]       Run %APP_NAME% in foreground
+echo   help                Show this script help
+echo   --help, -h          Show application (DSI) help
 echo.
 echo Environment overrides:
 echo   JAVA_HOME / JAVA    Java executable

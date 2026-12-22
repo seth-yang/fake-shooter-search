@@ -147,7 +147,7 @@ run_app() {
 
 usage() {
     cat <<EOF
-Usage: $0 {start|stop|restart|status|run} [args...]
+Usage: $0 {start|stop|restart|status|run|help} [args...]
 
 Commands:
   start [args...]     Start $APP_NAME in background
@@ -155,6 +155,8 @@ Commands:
   restart [args...]   Restart $APP_NAME
   status              Show $APP_NAME running status
   run [args...]       Run $APP_NAME in foreground
+  help                Show this script help
+  --help, -h          Show application (DSI) help
 
 Environment overrides:
   JAVA_HOME / JAVA    Java executable
@@ -183,6 +185,12 @@ case "${1:-}" in
         ;;
     run)
         shift
+        run_app "$@"
+        ;;
+    help)
+        usage
+        ;;
+    --help|-h)
         run_app "$@"
         ;;
     *)
