@@ -178,7 +178,7 @@ set MEDIA_ROOTS=D:\media,E:\shows
 
 ## Docker 说明
 
-`docker/docker-compose.yml` 会通过 `docker/Dockerfile` 构建镜像。镜像中安装 nginx：前端产物复制到 `/usr/share/nginx/html/subtitle-finder`，由 nginx 在容器 2280 端口提供静态资源；`/subtitle-finder/(user|manage|api)/` 会代理到内部 56789 端口的 Java 后端。这样静态资源（包括无扩展名文件）完全由 nginx 处理。宿主机 `HTTP_PORT` 映射到 nginx 的 2280 端口；只有持久化数据和媒体目录使用宿主机挂载。如果启用了 `user` 设置，请确保 `DATA_DIR` 目录对该 UID/GID 可写。
+`docker/docker-compose.yml` 会通过 `docker/Dockerfile` 构建镜像。镜像中安装 nginx：前端产物复制到 `/usr/share/nginx/html/subtitle-finder`，由 nginx 在容器 2280 端口提供静态资源；`/subtitle-finder/(user|manage|api)/` 会代理到内部 56789 端口的 Java 后端。这样静态资源（包括无扩展名文件）完全由 nginx 处理。宿主机 `HTTP_PORT` 映射到 nginx 的 2280 端口；只有持久化数据和媒体目录使用宿主机挂载。如果启用了 `user` 设置，镜像内文件会在构建时按 `APP_UID`/`APP_GID` 设置属主（Compose 会传入 `UID`/`GID`），但宿主机 `DATA_DIR` 目录仍需对该 UID/GID 可写。
 
 构建前先准备前后端产物：
 

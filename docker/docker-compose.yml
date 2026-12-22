@@ -20,6 +20,9 @@ services:
         build:
             context: ..
             dockerfile: docker/Dockerfile
+            args:
+                APP_UID: ${UID:-1000}
+                APP_GID: ${GID:-1000}
         image: subtitle-finder:latest
         container_name: subtitle-finder
         restart: unless-stopped

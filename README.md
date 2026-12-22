@@ -178,7 +178,7 @@ The equivalent environment variable is `MEDIA_ROOTS`. Paths outside the configur
 
 ## Docker notes
 
-`docker/docker-compose.yml` builds an image from `docker/Dockerfile`. The image installs nginx: it serves the frontend from `/usr/share/nginx/html/subtitle-finder` on container port 2280 and proxies `/subtitle-finder/(user|manage|api)/` to the Java backend on internal port 56789. Static files are therefore handled by nginx, including extensionless resources. Host `HTTP_PORT` maps to nginx port 2280; only persistent data and the media directory are bind-mounted. If you enable the `user` setting, make sure the `DATA_DIR` directories are writable by that UID/GID.
+`docker/docker-compose.yml` builds an image from `docker/Dockerfile`. The image installs nginx: it serves the frontend from `/usr/share/nginx/html/subtitle-finder` on container port 2280 and proxies `/subtitle-finder/(user|manage|api)/` to the Java backend on internal port 56789. Static files are therefore handled by nginx, including extensionless resources. Host `HTTP_PORT` maps to nginx port 2280; only persistent data and the media directory are bind-mounted. If you enable the `user` setting, the image files are chowned at build time using `APP_UID`/`APP_GID` (Compose passes `UID`/`GID`), but the host `DATA_DIR` directories still need to be writable by that UID/GID.
 
 Before building, prepare the frontend and backend artifacts:
 
