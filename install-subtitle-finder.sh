@@ -83,35 +83,24 @@ fi
 [ -n "$FRONTEND_RELEASE_URL" ] || fail "subtitle-finder-frontend.tar.gz not found in latest release; set FRONTEND_RELEASE_URL"
 
 echo "[4/7] Downloading release artifacts"
-curl -fsSL "$APP_RELEASE_URL" -o "$TMP_DIR/app.tar.gz"
-curl -fsSL "$FRONTEND_RELEASE_URL" -o "$TMP_DIR/frontend.tar.gz"
-mkdir -p "$TMP_DIR/app" "$TMP_DIR/frontend"
-tar -xzf "$TMP_DIR/app.tar.gz" -C "$TMP_DIR/app"
-tar -xzf "$TMP_DIR/frontend.tar.gz" -C "$TMP_DIR/frontend"
-
-APP_ROOT="$(find "$TMP_DIR/app" -type f -path '*/bin/subtitle-finder.sh' -print -quit | sed 's#/bin/subtitle-finder.sh$##')"
-FRONTEND_ROOT="$(find "$TMP_DIR/frontend" -type f -name index.html -print -quit | xargs dirname 2>/dev/null || true)"
-[ -n "$APP_ROOT" ] || fail "app archive has no bin/subtitle-finder.sh"
-[ -n "$FRONTEND_ROOT" ] || fail "frontend archive has no index.html"
+curl -fsSL "$APP_RELEASE_URL" -o "$TMP_DIR/subtitle-finder.tar.gz"
+curl -fsSL "$FRONTEND_RELEASE_URL" -o "$TMP_DIR/subtitle-finder-frontend.tar.gz"
+tar -tzf "$TMP_DIR/subtitle-finder.tar.gz" > "$TMP_DIR/app.list"
+tar -tzf "$TMP_DIR/subtitle-finder-frontend.tar.gz" > "$TMP_DIR/frontend.list"
+grep -qE '(^|/)bin/subtitle-finder\.sh$' "$TMP_DIR/app.list" || fail "app archive has no bin/subtitle-finder.sh"
+grep -qE '(^|/)conf/subtitle-finder\.conf$' "$TMP_DIR/app.list" || fail "app archive has no conf/subtitle-finder.conf"
+grep -qE '(^|/)lib/[^/]+\.jar$' "$TMP_DIR/app.list" || fail "app archive has no lib/*.jar"
+grep -qE '(^|/)index\.html$' "$TMP_DIR/frontend.list" || fail "frontend archive has no index.html"
 
 echo "[5/7] Assembling Docker build context"
 rm -rf "$SRC_DIR"
-mkdir -p "$SRC_DIR/backend/src/main" "$SRC_DIR/backend/target/dist" "$SRC_DIR/subtitle-finder/dist" "$SRC_DIR/docker"
-cp -R "$APP_ROOT/bin" "$SRC_DIR/backend/src/main/bin"
-cp -R "$APP_ROOT/conf" "$SRC_DIR/backend/src/main/conf"
-cp -R "$APP_ROOT/lib" "$SRC_DIR/backend/target/dist/lib"
-cp -R "$FRONTEND_ROOT/." "$SRC_DIR/subtitle-finder/dist/"
+mkdir -p "$SRC_DIR/docker"
+cp "$TMP_DIR/subtitle-finder.tar.gz" "$SRC_DIR/subtitle-finder.tar.gz"
+cp "$TMP_DIR/subtitle-finder-frontend.tar.gz" "$SRC_DIR/subtitle-finder-frontend.tar.gz"
 for file in Dockerfile nginx.conf entrypoint.sh; do
     curl -fsSL "${RAW_BASE}/docker/${file}" -o "$SRC_DIR/docker/$file"
 done
 chmod +x "$SRC_DIR/docker/entrypoint.sh"
-
-[ -f "$SRC_DIR/backend/src/main/bin/subtitle-finder.sh" ] || fail "assembled context missing subtitle-finder.sh"
-[ -f "$SRC_DIR/backend/src/main/conf/subtitle-finder.conf" ] || fail "assembled context missing subtitle-finder.conf"
-[ -f "$SRC_DIR/subtitle-finder/dist/index.html" ] || fail "assembled context missing dist/index.html"
-if ! compgen -G "$SRC_DIR/backend/target/dist/lib/*.jar" >/dev/null; then
-    fail "assembled context missing backend jars"
-fi
 
 echo "[6/7] Writing .env"
 if [ -f "$INSTALL_DIR/.env" ]; then

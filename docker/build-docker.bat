@@ -48,6 +48,11 @@ if errorlevel 1 (
     echo ERROR: docker not found in PATH
     goto :done
 )
+where tar >NUL 2>&1
+if errorlevel 1 (
+    echo ERROR: tar not found in PATH
+    goto :done
+)
 
 if /I "%CLONE_MODE%"=="clone" (
     where git >NUL 2>&1
@@ -113,7 +118,7 @@ if not exist "%SRC_DIR%\subtitle-finder\package.json" (
     goto :done
 )
 
-echo [2/5] Building frontend
+echo [2/6] Building frontend
 pushd "%SRC_DIR%\subtitle-finder" >NUL
 if errorlevel 1 (
     echo ERROR: frontend directory not found
@@ -141,7 +146,7 @@ if not exist "%SRC_DIR%\subtitle-finder\dist\index.html" (
     goto :done
 )
 
-echo [3/5] Building backend
+echo [3/6] Building backend
 set "POM=%SRC_DIR%\backend\pom.xml"
 set "LIB_DIR=%SRC_DIR%\backend\target\dist\lib"
 call "%MVN_CMD%" -f "%POM%" -DskipTests clean package
@@ -160,14 +165,46 @@ if not exist "%LIB_DIR%\*.jar" (
     goto :done
 )
 
-echo [4/5] Building Docker image %IMAGE%
+echo [4/6] Packaging release tarballs
+set "APP_STAGE=%SRC_DIR%\build\app"
+if exist "%APP_STAGE%" rmdir /S /Q "%APP_STAGE%" >NUL 2>&1
+mkdir "%APP_STAGE%\lib" "%APP_STAGE%\database" "%APP_STAGE%\downloaded" "%APP_STAGE%\logs" "%APP_STAGE%\run" >NUL 2>&1
+xcopy /E /I /Y "%SRC_DIR%\backend\src\main\bin" "%APP_STAGE%\bin" >NUL
+xcopy /E /I /Y "%SRC_DIR%\backend\src\main\conf" "%APP_STAGE%\conf" >NUL
+for %%J in ("%LIB_DIR%\*.jar") do copy /Y "%%~fJ" "%APP_STAGE%\lib\" >NUL
+pushd "%APP_STAGE%"
+tar -czf "%SRC_DIR%\subtitle-finder.tar.gz" .
+if errorlevel 1 (
+    popd
+    echo ERROR: failed to package subtitle-finder.tar.gz
+    goto :done
+)
+popd
+pushd "%SRC_DIR%\subtitle-finder\dist"
+tar -czf "%SRC_DIR%\subtitle-finder-frontend.tar.gz" .
+if errorlevel 1 (
+    popd
+    echo ERROR: failed to package subtitle-finder-frontend.tar.gz
+    goto :done
+)
+popd
+if not exist "%SRC_DIR%\subtitle-finder.tar.gz" (
+    echo ERROR: subtitle-finder.tar.gz was not generated
+    goto :done
+)
+if not exist "%SRC_DIR%\subtitle-finder-frontend.tar.gz" (
+    echo ERROR: subtitle-finder-frontend.tar.gz was not generated
+    goto :done
+)
+
+echo [5/6] Building Docker image %IMAGE%
 call docker build --file "%SRC_DIR%\docker\Dockerfile" --tag "%IMAGE%" "%SRC_DIR%"
 if errorlevel 1 (
     echo ERROR: docker build failed
     goto :done
 )
 
-echo [5/5] Done: %IMAGE%
+echo [6/6] Done: %IMAGE%
 set "EXIT_CODE=0"
 
 :done

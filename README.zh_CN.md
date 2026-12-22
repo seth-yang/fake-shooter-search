@@ -24,7 +24,11 @@ curl -fsSL https://raw.githubusercontent.com/seth-yang/fake-shooter-search/main/
 在具备 Node.js、Maven 和 JDK 21 的开发机上执行：
 
 ```bash
+# Linux / macOS / Git Bash
 ./build-release.sh
+
+# Windows
+build-release.bat
 ```
 
 脚本会生成 `./build/`、`./subtitle-finder.tar.gz` 和 `./subtitle-finder-frontend.tar.gz`。把这两个 tarball 作为 GitHub Release 资产上传即可。
@@ -206,7 +210,7 @@ set MEDIA_ROOTS=D:\media,E:\shows
 
 `docker/docker-compose.yml` 会通过 `docker/Dockerfile` 构建镜像。镜像中安装 nginx：前端产物复制到 `/usr/share/nginx/html/subtitle-finder`，由 nginx 在容器 2280 端口提供静态资源；`/subtitle-finder/(user|manage|api)/` 会代理到内部 56789 端口的 Java 后端。这样静态资源（包括无扩展名文件）完全由 nginx 处理。宿主机 `HTTP_PORT` 映射到 nginx 的 2280 端口；只有持久化数据和媒体目录使用宿主机挂载。如果启用了 `user` 设置，镜像内文件会在构建时按 `APP_UID`/`APP_GID` 设置属主（Compose 会传入 `UID`/`GID`），但宿主机 `DATA_DIR` 目录仍需对该 UID/GID 可写。
 
-Dockerfile 直接复制 Release 归档中编译好的前后端产物，宿主机不需要安装 Node.js 或 Java。
+Dockerfile 直接复制仓库根目录的 `subtitle-finder.tar.gz` 和 `subtitle-finder-frontend.tar.gz` 并在镜像内解压。手动构建前先执行 `./build-release.sh` 生成这两个包；Docker 构建阶段本身不需要 Node.js 或 Java。
 
 需要覆盖默认值时，创建 `docker/.env`：
 

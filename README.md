@@ -24,7 +24,11 @@ Common overrides: `APP_RELEASE_URL`, `FRONTEND_RELEASE_URL`, `INSTALL_DIR`, `MED
 From a development checkout with Node.js, Maven and JDK 21:
 
 ```bash
+# Linux / macOS / Git Bash
 ./build-release.sh
+
+# Windows
+build-release.bat
 ```
 
 This creates `./build/`, `./subtitle-finder.tar.gz`, and `./subtitle-finder-frontend.tar.gz`. Upload the two tarballs as assets on a GitHub Release.
@@ -206,7 +210,7 @@ The equivalent environment variable is `MEDIA_ROOTS`. Paths outside the configur
 
 `docker/docker-compose.yml` builds an image from `docker/Dockerfile`. The image installs nginx: it serves the frontend from `/usr/share/nginx/html/subtitle-finder` on container port 2280 and proxies `/subtitle-finder/(user|manage|api)/` to the Java backend on internal port 56789. Static files are therefore handled by nginx, including extensionless resources. Host `HTTP_PORT` maps to nginx port 2280; only persistent data and the media directory are bind-mounted. If you enable the `user` setting, the image files are chowned at build time using `APP_UID`/`APP_GID` (Compose passes `UID`/`GID`), but the host `DATA_DIR` directories still need to be writable by that UID/GID.
 
-The Dockerfile copies prebuilt frontend and backend artifacts from the release archive. No host-side Node.js or Java installation is required.
+The Dockerfile copies `subtitle-finder.tar.gz` and `subtitle-finder-frontend.tar.gz` from the repository root and extracts them inside the image. Run `./build-release.sh` first if you build manually; no Node.js or Java is needed inside the Docker build itself.
 
 Create `docker/.env` if you want to override defaults:
 

@@ -9,12 +9,10 @@ RUN apt-get update \
 
 WORKDIR /opt/subtitle-finder
 
-COPY backend/src/main/bin/ ./bin/
-COPY backend/src/main/conf/ ./conf/
-COPY backend/target/dist/lib/ ./lib/
-COPY subtitle-finder/dist/ /usr/share/nginx/html/subtitle-finder/
+ADD subtitle-finder.tar.gz /opt/subtitle-finder/
+ADD subtitle-finder-frontend.tar.gz /usr/share/nginx/html/subtitle-finder/
 COPY docker/nginx.conf /etc/nginx/nginx.conf
-COPY docker/entrypoint.sh ./bin/entrypoint.sh
+COPY docker/entrypoint.sh /opt/subtitle-finder/bin/entrypoint.sh
 
 RUN mkdir -p /opt/subtitle-finder/.embedded-httpd \
              /opt/subtitle-finder/.dreamwork-dsi-logging-service \
@@ -24,7 +22,7 @@ RUN mkdir -p /opt/subtitle-finder/.embedded-httpd \
              /opt/subtitle-finder/downloaded \
              /tmp/nginx \
     && chmod +x /opt/subtitle-finder/bin/subtitle-finder.sh /opt/subtitle-finder/bin/entrypoint.sh \
-    && chown -R ${APP_UID}:${APP_GID} /opt/subtitle-finder /tmp/nginx \
+    && chown -R ${APP_UID}:${APP_GID} /opt/subtitle-finder /usr/share/nginx/html/subtitle-finder /tmp/nginx \
     && chmod 1777 /tmp/nginx
 
 ENV LANG=C.UTF-8 \
