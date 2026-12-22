@@ -7,6 +7,8 @@
 #
 # All relative paths are resolved from the directory containing this file.
 # Environment variables can be set in a .env file next to this compose file:
+#   BUILD_CONTEXT=..
+#   BUILD_DOCKERFILE=docker/Dockerfile
 #   HTTP_PORT=2280
 #   TZ=Asia/Shanghai
 #   ASSRT_TOKEN=your-token
@@ -18,8 +20,8 @@
 services:
     subtitle-finder:
         build:
-            context: ..
-            dockerfile: docker/Dockerfile
+            context: ${BUILD_CONTEXT:-..}
+            dockerfile: ${BUILD_DOCKERFILE:-docker/Dockerfile}
             args:
                 APP_UID: ${UID:-1000}
                 APP_GID: ${GID:-1000}

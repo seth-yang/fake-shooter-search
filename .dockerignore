@@ -4,9 +4,3 @@
 **/.DS_Store
 **/*.log
 docker/data
-
-backend/target/*
-!backend/target/dist/
-backend/target/dist/*
-!backend/target/dist/lib/
-!backend/target/dist/lib/**

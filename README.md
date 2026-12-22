@@ -4,6 +4,31 @@
 
 A self-hosted subtitle search and download tool. It watches media repositories on a schedule, searches ASSRT for matching subtitles, downloads the best match, and saves it next to the video file.
 
+## Quick install (Docker only)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/seth-yang/fake-shooter-search/main/install-subtitle-finder.sh | bash
+```
+
+The installer downloads `install-subtitle-finder.sh` and `docker/docker-compose.yml` into `$HOME/subtitle-finder-deploy`, then downloads two GitHub Release archives, builds the runtime image, and starts the container. No Node.js or Java is needed on the host.
+
+- `subtitle-finder.tar.gz`: `bin/`, `conf/`, `lib/`, `database/`, `downloaded/`, `logs/`, `run/`
+- `subtitle-finder-frontend.tar.gz`: contents of `subtitle-finder/dist/`
+
+Default URL: `http://<host>:2280/subtitle-finder/`
+
+Common overrides: `APP_RELEASE_URL`, `FRONTEND_RELEASE_URL`, `INSTALL_DIR`, `MEDIA_HOST_DIR`, `HTTP_PORT`, `ASSRT_TOKEN`, `TZ`, `BRANCH`.
+
+## Build release artifacts
+
+From a development checkout with Node.js, Maven and JDK 21:
+
+```bash
+./build-release.sh
+```
+
+This creates `./build/`, `./subtitle-finder.tar.gz`, and `./subtitle-finder-frontend.tar.gz`. Upload the two tarballs as assets on a GitHub Release.
+
 ## Features
 
 - Web UI in Chinese with login, user management, theme switch, and dashboard
@@ -180,18 +205,7 @@ The equivalent environment variable is `MEDIA_ROOTS`. Paths outside the configur
 
 `docker/docker-compose.yml` builds an image from `docker/Dockerfile`. The image installs nginx: it serves the frontend from `/usr/share/nginx/html/subtitle-finder` on container port 2280 and proxies `/subtitle-finder/(user|manage|api)/` to the Java backend on internal port 56789. Static files are therefore handled by nginx, including extensionless resources. Host `HTTP_PORT` maps to nginx port 2280; only persistent data and the media directory are bind-mounted. If you enable the `user` setting, the image files are chowned at build time using `APP_UID`/`APP_GID` (Compose passes `UID`/`GID`), but the host `DATA_DIR` directories still need to be writable by that UID/GID.
 
-Before building, prepare the frontend and backend artifacts:
-
-```bash
-cd subtitle-finder
-npm install
-npm run build
-
-cd ../backend
-mvn clean package -DskipTests
-mvn dependency:copy-dependencies -DoutputDirectory=target/dist/lib
-cp target/*.jar target/dist/lib/    # PowerShell: Copy-Item target\*.jar target\dist\lib\
-```
+The Dockerfile copies prebuilt frontend and backend artifacts from the release archive. No host-side Node.js or Java installation is required.
 
 Create `docker/.env` if you want to override defaults:
 

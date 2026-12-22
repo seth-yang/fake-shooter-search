@@ -4,6 +4,31 @@
 
 一个自托管的字幕搜索与下载工具。它按计划扫描媒体仓库，通过 ASSRT 搜索匹配字幕，选择最合适的结果下载，并保存到视频文件同目录。
 
+## 一键安装（仅需 Docker）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/seth-yang/fake-shooter-search/main/install-subtitle-finder.sh | bash
+```
+
+安装脚本会把 `install-subtitle-finder.sh` 和 `docker/docker-compose.yml` 下载到 `$HOME/subtitle-finder-deploy`，再下载两个 GitHub Release 归档、构建运行镜像并启动容器。宿主机不需要 Node.js 或 Java。
+
+- `subtitle-finder.tar.gz`：`bin/`、`conf/`、`lib/`、`database/`、`downloaded/`、`logs/`、`run/`
+- `subtitle-finder-frontend.tar.gz`：`subtitle-finder/dist/` 的内容
+
+默认访问地址：`http://<主机>:2280/subtitle-finder/`
+
+常用覆盖变量：`APP_RELEASE_URL`、`FRONTEND_RELEASE_URL`、`INSTALL_DIR`、`MEDIA_HOST_DIR`、`HTTP_PORT`、`ASSRT_TOKEN`、`TZ`、`BRANCH`。
+
+## 构建 Release 产物
+
+在具备 Node.js、Maven 和 JDK 21 的开发机上执行：
+
+```bash
+./build-release.sh
+```
+
+脚本会生成 `./build/`、`./subtitle-finder.tar.gz` 和 `./subtitle-finder-frontend.tar.gz`。把这两个 tarball 作为 GitHub Release 资产上传即可。
+
 ## 功能特性
 
 - 中文 Web UI：登录、用户管理、主题切换和首页概览
@@ -180,18 +205,7 @@ set MEDIA_ROOTS=D:\media,E:\shows
 
 `docker/docker-compose.yml` 会通过 `docker/Dockerfile` 构建镜像。镜像中安装 nginx：前端产物复制到 `/usr/share/nginx/html/subtitle-finder`，由 nginx 在容器 2280 端口提供静态资源；`/subtitle-finder/(user|manage|api)/` 会代理到内部 56789 端口的 Java 后端。这样静态资源（包括无扩展名文件）完全由 nginx 处理。宿主机 `HTTP_PORT` 映射到 nginx 的 2280 端口；只有持久化数据和媒体目录使用宿主机挂载。如果启用了 `user` 设置，镜像内文件会在构建时按 `APP_UID`/`APP_GID` 设置属主（Compose 会传入 `UID`/`GID`），但宿主机 `DATA_DIR` 目录仍需对该 UID/GID 可写。
 
-构建前先准备前后端产物：
-
-```bash
-cd subtitle-finder
-npm install
-npm run build
-
-cd ../backend
-mvn clean package -DskipTests
-mvn dependency:copy-dependencies -DoutputDirectory=target/dist/lib
-cp target/*.jar target/dist/lib/    # PowerShell: Copy-Item target\*.jar target\dist\lib\
-```
+Dockerfile 直接复制 Release 归档中编译好的前后端产物，宿主机不需要安装 Node.js 或 Java。
 
 需要覆盖默认值时，创建 `docker/.env`：
 
