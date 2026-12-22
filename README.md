@@ -127,7 +127,7 @@ From the `bin/` directory:
 On Windows, use `subtitle-finder.bat` with the same commands.
 
 - `start` launches Java in the background and writes a PID file to `run/subtitle-finder.pid`
-- `stop` calls the application with `--shutdown` for a graceful stop and waits up to `STOP_TIMEOUT` seconds (default 30); the scripts force loopback resolution for DSI's shutdown client so it can reach the shutdown server bound to `127.0.0.1`
+- `stop` calls the application with `--shutdown` for a graceful stop and waits up to `STOP_TIMEOUT` seconds (default 30); the scripts force loopback resolution for DSI's shutdown client and locate the actual `.shutdown-port` directory, because embedded-httpd may change `java.io.tmpdir` at startup
 - `run` keeps Java in the foreground, which is suitable for containers
 - Default JVM options are `-Xms128m -Xmx512m`
 - `help` shows the script help; all other arguments (`--help`, `-h`, `-V`, DSI options, etc.) are forwarded to the DSI application

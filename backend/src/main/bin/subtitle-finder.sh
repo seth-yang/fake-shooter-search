@@ -64,6 +64,20 @@ is_running() {
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
 }
 
+find_shutdown_tmpdir() {
+    local dir file mtime latest_dir="" latest_time=-1
+    for dir in "$APP_HOME/.embedded-httpd/tmp" "$RUN_DIR" "${TMPDIR:-/tmp}"; do
+        file="$dir/.shutdown-port"
+        [ -f "$file" ] || continue
+        mtime="$(stat -c %Y "$file" 2>/dev/null || stat -f %m "$file" 2>/dev/null || echo 0)"
+        if [ -z "$latest_dir" ] || [ "$mtime" -gt "$latest_time" ]; then
+            latest_dir="$dir"
+            latest_time="$mtime"
+        fi
+    done
+    printf '%s' "$latest_dir"
+}
+
 start_app() {
     local pid
     if is_running; then
@@ -96,7 +110,8 @@ start_app() {
 }
 
 stop_app() {
-    local pid rc waited timeout
+    local pid rc waited timeout shutdown_tmp_dir
+    local -a shutdown_opts
     pid="$(read_pid)"
     if [ -z "$pid" ]; then
         echo "$APP_NAME is not running"
@@ -111,7 +126,13 @@ stop_app() {
     echo "stopping $APP_NAME (pid $pid) ..."
     cd "$BIN_DIR" || return 1
 
-    "$JAVA" $JAVA_OPTS "${DSI_OPTS[@]}" -cp "$CLASSPATH" "$MAIN_CLASS" --shutdown
+    shutdown_tmp_dir="$(find_shutdown_tmpdir)"
+    if [ -z "$shutdown_tmp_dir" ]; then
+        echo "ERROR: .shutdown-port not found in $APP_HOME/.embedded-httpd/tmp, $RUN_DIR or ${TMPDIR:-/tmp}" >&2
+        return 1
+    fi
+    shutdown_opts=("-Djava.io.tmpdir=$shutdown_tmp_dir" "-Djdk.net.hosts.file=$SHUTDOWN_HOSTS_FILE")
+    "$JAVA" $JAVA_OPTS "${shutdown_opts[@]}" -cp "$CLASSPATH" "$MAIN_CLASS" --shutdown
     rc=$?
     if [ "$rc" -ne 0 ]; then
         echo "ERROR: shutdown command failed (exit $rc)" >&2

@@ -174,7 +174,17 @@ if errorlevel 1 (
 set "STOP_PID=!PID!"
 echo stopping %APP_NAME%, pid !STOP_PID! ...
 cd /d "%BIN_DIR%"
-"%JAVA%" %JAVA_OPTS% %DSI_OPTS% -cp "%CLASSPATH%" %MAIN_CLASS% --shutdown
+
+set "SHUTDOWN_TMP_DIR="
+if exist "%APP_HOME%\.embedded-httpd\tmp\.shutdown-port" set "SHUTDOWN_TMP_DIR=%APP_HOME%\.embedded-httpd\tmp"
+if not defined SHUTDOWN_TMP_DIR if exist "%RUN_DIR%\.shutdown-port" set "SHUTDOWN_TMP_DIR=%RUN_DIR%"
+if not defined SHUTDOWN_TMP_DIR if exist "%TEMP%\.shutdown-port" set "SHUTDOWN_TMP_DIR=%TEMP%"
+if not defined SHUTDOWN_TMP_DIR (
+    echo ERROR: .shutdown-port not found
+    exit /b 1
+)
+set "SHUTDOWN_OPTS=-Djava.io.tmpdir="%SHUTDOWN_TMP_DIR%" -Djdk.net.hosts.file="%SHUTDOWN_HOSTS_FILE%""
+"%JAVA%" %JAVA_OPTS% %SHUTDOWN_OPTS% -cp "%CLASSPATH%" %MAIN_CLASS% --shutdown
 if errorlevel 1 (
     echo ERROR: shutdown command failed
     exit /b 1
