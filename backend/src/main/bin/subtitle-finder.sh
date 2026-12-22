@@ -37,6 +37,21 @@ else
     exit 1
 fi
 
+SHUTDOWN_HOSTS_FILE="$RUN_DIR/shutdown-hosts"
+DSI_OPTS=()
+
+prepare_dsi_opts () {
+    mkdir -p "$RUN_DIR" || return 1
+    local host_name
+    host_name="$(hostname 2>/dev/null || echo localhost)"
+    printf '127.0.0.1 %s localhost\n' "$host_name" > "$SHUTDOWN_HOSTS_FILE" || return 1
+    # DSI's --shutdown client uses InetAddress.getLocalHost(); force it to loopback,
+    # because the shutdown server only binds 127.0.0.1.
+    DSI_OPTS=("-Djava.io.tmpdir=$RUN_DIR" "-Djdk.net.hosts.file=$SHUTDOWN_HOSTS_FILE")
+}
+
+prepare_dsi_opts || exit 1
+
 read_pid() {
     if [ -f "$PID_FILE" ]; then
         tr -d '[:space:]' < "$PID_FILE" 2>/dev/null
@@ -61,7 +76,7 @@ start_app() {
     mkdir -p "$LOG_DIR" "$RUN_DIR" || return 1
     cd "$BIN_DIR" || return 1
 
-    nohup "$JAVA" $JAVA_OPTS -cp "$CLASSPATH" "$MAIN_CLASS" "$@" >> "$CONSOLE_LOG" 2>&1 < /dev/null &
+    nohup "$JAVA" $JAVA_OPTS "${DSI_OPTS[@]}" -cp "$CLASSPATH" "$MAIN_CLASS" "$@" >> "$CONSOLE_LOG" 2>&1 < /dev/null &
     pid=$!
     echo "$pid" > "$PID_FILE"
 
@@ -96,7 +111,7 @@ stop_app() {
     echo "stopping $APP_NAME (pid $pid) ..."
     cd "$BIN_DIR" || return 1
 
-    "$JAVA" $JAVA_OPTS -cp "$CLASSPATH" "$MAIN_CLASS" --shutdown
+    "$JAVA" $JAVA_OPTS "${DSI_OPTS[@]}" -cp "$CLASSPATH" "$MAIN_CLASS" --shutdown
     rc=$?
     if [ "$rc" -ne 0 ]; then
         echo "ERROR: shutdown command failed (exit $rc)" >&2
@@ -142,7 +157,7 @@ status_app() {
 
 run_app() {
     cd "$BIN_DIR" || return 1
-    exec "$JAVA" $JAVA_OPTS -cp "$CLASSPATH" "$MAIN_CLASS" "$@"
+    exec "$JAVA" $JAVA_OPTS "${DSI_OPTS[@]}" -cp "$CLASSPATH" "$MAIN_CLASS" "$@"
 }
 
 usage() {

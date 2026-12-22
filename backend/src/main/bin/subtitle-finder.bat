@@ -16,6 +16,7 @@ if not defined CONSOLE_LOG set "CONSOLE_LOG=%LOG_DIR%\%APP_NAME%.out"
 if not defined CONSOLE_ERR_LOG set "CONSOLE_ERR_LOG=%LOG_DIR%\%APP_NAME%.err"
 if not defined STOP_TIMEOUT set "STOP_TIMEOUT=30"
 if not defined JAVA_OPTS set "JAVA_OPTS=-Xms128m -Xmx512m"
+if not defined SHUTDOWN_HOSTS_FILE set "SHUTDOWN_HOSTS_FILE=%RUN_DIR%\shutdown-hosts"
 
 if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA=%JAVA_HOME%\bin\java.exe"
 if not defined JAVA (
@@ -42,6 +43,9 @@ if defined APP_CLASSPATH (
         exit /b 1
     )
 )
+
+call :prepare_dsi_opts
+if errorlevel 1 exit /b 1
 
 if "%~1"=="" goto :usage
 set "ACTION=%~1"
@@ -119,6 +123,7 @@ if errorlevel 1 (
 
 set "SF_JAVA=%JAVA%"
 set "SF_JAVA_OPTS=%JAVA_OPTS%"
+set "SF_DSI_OPTS=%DSI_OPTS%"
 set "SF_CLASSPATH=%CLASSPATH%"
 set "SF_MAIN_CLASS=%MAIN_CLASS%"
 set "SF_EXTRA_ARGS=!EXTRA_ARGS!"
@@ -127,7 +132,7 @@ set "SF_PID_FILE=%PID_FILE%"
 set "SF_OUT_LOG=%CONSOLE_LOG%"
 set "SF_ERR_LOG=%CONSOLE_ERR_LOG%"
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $cpArg = '-cp ' + [char]34 + $env:SF_CLASSPATH + [char]34; $arg = (($env:SF_JAVA_OPTS + ' ' + $cpArg + ' ' + $env:SF_MAIN_CLASS + ' ' + $env:SF_EXTRA_ARGS).Trim()); $p = Start-Process -FilePath $env:SF_JAVA -ArgumentList $arg -WorkingDirectory $env:SF_BIN_DIR -RedirectStandardOutput $env:SF_OUT_LOG -RedirectStandardError $env:SF_ERR_LOG -WindowStyle Hidden -PassThru; Set-Content -Path $env:SF_PID_FILE -Value $p.Id -Encoding ASCII"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $cpArg = '-cp ' + [char]34 + $env:SF_CLASSPATH + [char]34; $arg = (($env:SF_JAVA_OPTS + ' ' + $env:SF_DSI_OPTS + ' ' + $cpArg + ' ' + $env:SF_MAIN_CLASS + ' ' + $env:SF_EXTRA_ARGS).Trim()); $p = Start-Process -FilePath $env:SF_JAVA -ArgumentList $arg -WorkingDirectory $env:SF_BIN_DIR -RedirectStandardOutput $env:SF_OUT_LOG -RedirectStandardError $env:SF_ERR_LOG -WindowStyle Hidden -PassThru; Set-Content -Path $env:SF_PID_FILE -Value $p.Id -Encoding ASCII"
 if errorlevel 1 (
     echo ERROR: failed to launch %APP_NAME%
     exit /b 1
@@ -168,7 +173,7 @@ if errorlevel 1 (
 set "STOP_PID=!PID!"
 echo stopping %APP_NAME%, pid !STOP_PID! ...
 cd /d "%BIN_DIR%"
-"%JAVA%" %JAVA_OPTS% -cp "%CLASSPATH%" %MAIN_CLASS% --shutdown
+"%JAVA%" %JAVA_OPTS% %DSI_OPTS% -cp "%CLASSPATH%" %MAIN_CLASS% --shutdown
 if errorlevel 1 (
     echo ERROR: shutdown command failed
     exit /b 1
@@ -216,7 +221,7 @@ exit /b 0
 :run_app
 cd /d "%BIN_DIR%"
 if errorlevel 1 exit /b 1
-"%JAVA%" %JAVA_OPTS% -cp "%CLASSPATH%" %MAIN_CLASS% %EXTRA_ARGS%
+"%JAVA%" %JAVA_OPTS% %DSI_OPTS% -cp "%CLASSPATH%" %MAIN_CLASS% %EXTRA_ARGS%
 exit /b %errorlevel%
 
 :get_pid
@@ -231,6 +236,23 @@ set "TEST_PID=%~1"
 if not defined TEST_PID exit /b 1
 tasklist /FI "PID eq %TEST_PID%" /NH 2>NUL | find /I "%TEST_PID%" >NUL
 if errorlevel 1 exit /b 1
+exit /b 0
+
+:prepare_dsi_opts
+if not exist "%RUN_DIR%" mkdir "%RUN_DIR%" >NUL 2>&1
+if errorlevel 1 (
+    echo ERROR: cannot create run directory: %RUN_DIR%
+    exit /b 1
+)
+set "HOST_NAME=localhost"
+for /f "delims=" %%H in ('hostname 2^>NUL') do set "HOST_NAME=%%H"
+> "%SHUTDOWN_HOSTS_FILE%" echo 127.0.0.1 !HOST_NAME! localhost
+if errorlevel 1 (
+    echo ERROR: cannot write %SHUTDOWN_HOSTS_FILE%
+    exit /b 1
+)
+rem DSI's --shutdown client uses InetAddress.getLocalHost(); force loopback.
+set "DSI_OPTS=-Djava.io.tmpdir="%RUN_DIR%" -Djdk.net.hosts.file="%SHUTDOWN_HOSTS_FILE%""
 exit /b 0
 
 :usage

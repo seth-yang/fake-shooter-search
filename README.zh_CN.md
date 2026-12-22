@@ -127,7 +127,7 @@ Maven 项目没有配置 assembly/shade 插件。手动组装时，把构建得�
 Windows 使用 `subtitle-finder.bat`，命令相同。
 
 - `start`：后台启动 Java，并把 PID 写入 `run/subtitle-finder.pid`
-- `stop`：通过 `--shutdown` 优雅停止，最多等待 `STOP_TIMEOUT` 秒（默认 30）
+- `stop`：通过 `--shutdown` 优雅停止，最多等待 `STOP_TIMEOUT` 秒（默认 30）；脚本会强制 DSI 停止客户端解析到 loopback，以便连接只绑定在 `127.0.0.1` 的停止端口
 - `run`：前台运行，适合容器使用
 - 默认 JVM 参数为 `-Xms128m -Xmx512m`
 - `help` 查看脚本帮助；`--help` / `-h` 会透传给 DSI 程序，用于查看程序自身参数
