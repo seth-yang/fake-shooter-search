@@ -8,7 +8,7 @@ import {fileURLToPath, URL} from 'node:url'
 const apiBase = (process.env.VITE_API_BASE || '/subtitle-finder/apis').replace(/\/$/, '')
 const publicBaseRaw = (process.env.VITE_PUBLIC_BASE || '/subtitle-finder').replace(/\/$/, '')
 const publicBase = publicBaseRaw ? `${publicBaseRaw}/` : '/'
-const backendTarget = process.env.VITE_BACKEND_TARGET || 'http://127.0.0.1:56789'
+const backendTarget = process.env.VITE_BACKEND_TARGET || 'http://127.0.0.1:2280'
 
 export default defineConfig (({command}) => ({
     // 生产构建使用与后端 context-path 一致的资源前缀，开发服务器仍从根路径访问

@@ -82,7 +82,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the UI at `http://localhost:5173` and proxies `/subtitle-finder/apis` to `http://127.0.0.1:56789` by default. Override the proxy target with `VITE_BACKEND_TARGET`, the API base path with `VITE_API_BASE` (default `/subtitle-finder/apis`), and the asset/router base with `VITE_PUBLIC_BASE` (default `/subtitle-finder/`). The asset/router base must match the backend context path `/subtitle-finder` (and the embedded httpd webapp root `webapp/`), while the API base must match `embedded.httpd.api-mapping` (`/apis` by default).
+Vite serves the UI at `http://localhost:5173` and proxies `/subtitle-finder/apis` to `http://127.0.0.1:2280` by default. Override the proxy target with `VITE_BACKEND_TARGET`, the API base path with `VITE_API_BASE` (default `/subtitle-finder/apis`), and the asset/router base with `VITE_PUBLIC_BASE` (default `/subtitle-finder/`). The asset/router base must match the backend context path `/subtitle-finder` (and the embedded httpd webapp root `webapp/`), while the API base must match `embedded.httpd.api-mapping` (`/apis` by default).
 
 For a production build:
 
@@ -152,8 +152,8 @@ Useful environment variables:
 Open:
 
 ```text
-http://<host>:56789/subtitle-finder/   # native deployment (or HTTP_PORT set by install-application.sh)
-http://<host>:2280/subtitle-finder/    # Docker Compose deployment (HTTP_PORT maps to 56789)
+http://<host>:2280/subtitle-finder/    # native deployment (or HTTP_PORT set by install-application.sh)
+http://<host>:2280/subtitle-finder/    # Docker Compose deployment (HTTP_PORT maps to container 2280)
 ```
 
 The initial administrator account is:
@@ -207,7 +207,7 @@ The equivalent environment variable is `MEDIA_ROOTS`. Paths outside the configur
 
 ## Docker notes
 
-`docker/docker-compose.yml` builds an image from `docker/Dockerfile`. The image contains only the JRE and the extracted release archive: `subtitle-finder.tar.gz` goes to `/opt/subtitle-finder` (with the frontend in `/opt/subtitle-finder/webapp`). DSI 3.0.2's embedded httpd serves both the static frontend (including extensionless SPA routes) and the `/subtitle-finder/apis/` backend on container port 56789, so no nginx is required. Host `HTTP_PORT` maps to container port 56789; only persistent data and the media directory are bind-mounted. If you enable the `user` setting, the image files are chowned at build time using `APP_UID`/`APP_GID` (Compose passes `UID`/`GID`), but the host `DATA_DIR` directories still need to be writable by that UID/GID.
+`docker/docker-compose.yml` builds an image from `docker/Dockerfile`. The image contains only the JRE and the extracted release archive: `subtitle-finder.tar.gz` goes to `/opt/subtitle-finder` (with the frontend in `/opt/subtitle-finder/webapp`). DSI 3.0.2's embedded httpd serves both the static frontend (including extensionless SPA routes) and the `/subtitle-finder/apis/` backend on container port 2280, so no nginx is required. Host `HTTP_PORT` maps to container port 2280; only persistent data and the media directory are bind-mounted. If you enable the `user` setting, the image files are chowned at build time using `APP_UID`/`APP_GID` (Compose passes `UID`/`GID`), but the host `DATA_DIR` directories still need to be writable by that UID/GID.
 
 Run `./build-release.sh` first if you build manually; no Node.js, Java, or nginx is needed inside the Docker build itself.
 

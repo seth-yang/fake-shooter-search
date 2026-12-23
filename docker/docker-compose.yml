@@ -31,8 +31,8 @@ services:
         # Uncomment and adjust for non-root execution on Linux:
         user: "${UID:-1000}:${GID:-1000}"
         ports:
-            # embedded-httpd serves both the UI and the /apis API on 56789
-            - "${HTTP_PORT:-2280}:56789"
+            # embedded-httpd serves both the UI and the /apis API on 2280
+            - "${HTTP_PORT:-2280}:2280"
         environment:
             TZ: ${TZ:-Asia/Shanghai}
             ASSRT_TOKEN: ${ASSRT_TOKEN:-}

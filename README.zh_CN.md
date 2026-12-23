@@ -22,7 +22,7 @@ tar zxf subtitle-finder.tar.gz -C ../subtitle-finder
 ../subtitle-finder/bin/subtitle-finder.sh start
 ```
 
-前端位于 `$HOME/subtitle-finder/webapp`（即 `bin/` 的上一级 `webapp/`），由内置 httpd 直接提供，访问 `http://<主机>:56789/subtitle-finder/`。
+前端位于 `$HOME/subtitle-finder/webapp`（即 `bin/` 的上一级 `webapp/`），由内置 httpd 直接提供，访问 `http://<主机>:2280/subtitle-finder/`。
 
 ## 一键安装 Docker
 
@@ -110,7 +110,7 @@ npm install
 npm run dev
 ```
 
-Vite 默认在 `http://localhost:5173` 提供界面，并把 `/subtitle-finder/apis` 代理到 `http://127.0.0.1:56789`。可以用 `VITE_BACKEND_TARGET` 修改代理目标，用 `VITE_API_BASE` 修改 API 基础路径（默认 `/subtitle-finder/apis`），用 `VITE_PUBLIC_BASE` 修改静态资源与路由的基础路径（默认 `/subtitle-finder/`）。静态资源/路由前缀需与后端 context-path `/subtitle-finder`（以及内置 httpd 的 `webapp/` 静态目录）一致，API 前缀需与 `embedded.httpd.api-mapping`（默认 `/apis`）一致。
+Vite 默认在 `http://localhost:5173` 提供界面，并把 `/subtitle-finder/apis` 代理到 `http://127.0.0.1:2280`。可以用 `VITE_BACKEND_TARGET` 修改代理目标，用 `VITE_API_BASE` 修改 API 基础路径（默认 `/subtitle-finder/apis`），用 `VITE_PUBLIC_BASE` 修改静态资源与路由的基础路径（默认 `/subtitle-finder/`）。静态资源/路由前缀需与后端 context-path `/subtitle-finder`（以及内置 httpd 的 `webapp/` 静态目录）一致，API 前缀需与 `embedded.httpd.api-mapping`（默认 `/apis`）一致。
 
 构建前端：
 
@@ -180,8 +180,8 @@ Windows 使用 `subtitle-finder.bat`，命令相同。
 访问：
 
 ```text
-http://<主机>:56789/subtitle-finder/   # 原生部署（或由 install-application.sh 设置 HTTP_PORT）
-http://<主机>:2280/subtitle-finder/    # Docker Compose 部署（HTTP_PORT 映射到 56789）
+http://<主机>:2280/subtitle-finder/    # 原生部署（或由 install-application.sh 设置 HTTP_PORT）
+http://<主机>:2280/subtitle-finder/    # Docker Compose 部署（HTTP_PORT 映射到容器 2280）
 ```
 
 初始管理员账号：
@@ -235,7 +235,7 @@ set MEDIA_ROOTS=D:\media,E:\shows
 
 ## Docker 说明
 
-`docker/docker-compose.yml` 会通过 `docker/Dockerfile` 构建镜像。镜像只包含 JRE 和解压后的 Release 产物：`subtitle-finder.tar.gz` 解压到 `/opt/subtitle-finder`（前端在 `/opt/subtitle-finder/webapp`）。DSI 3.0.2 内置的 embedded httpd 在容器 56789 端口同时提供前端静态资源（含无扩展名的 SPA 路由）和 `/subtitle-finder/apis/` 后端接口，无需 nginx。宿主机 `HTTP_PORT` 映射到容器 56789 端口；只有持久化数据和媒体目录使用宿主机挂载。如果启用了 `user` 设置，镜像内文件会在构建时按 `APP_UID`/`APP_GID` 设置属主（Compose 会传入 `UID`/`GID`），但宿主机 `DATA_DIR` 目录仍需对该 UID/GID 可写。
+`docker/docker-compose.yml` 会通过 `docker/Dockerfile` 构建镜像。镜像只包含 JRE 和解压后的 Release 产物：`subtitle-finder.tar.gz` 解压到 `/opt/subtitle-finder`（前端在 `/opt/subtitle-finder/webapp`）。DSI 3.0.2 内置的 embedded httpd 在容器 2280 端口同时提供前端静态资源（含无扩展名的 SPA 路由）和 `/subtitle-finder/apis/` 后端接口，无需 nginx。宿主机 `HTTP_PORT` 映射到容器 2280 端口；只有持久化数据和媒体目录使用宿主机挂载。如果启用了 `user` 设置，镜像内文件会在构建时按 `APP_UID`/`APP_GID` 设置属主（Compose 会传入 `UID`/`GID`），但宿主机 `DATA_DIR` 目录仍需对该 UID/GID 可写。
 
 手动构建前先执行 `./build-release.sh` 生成这两个包；Docker 构建阶段本身不需要 Node.js、Java 或 nginx。
 
