@@ -2,10 +2,9 @@
 # One-line installer for subtitle-finder.
 #   curl -fsSL https://raw.githubusercontent.com/seth-yang/fake-shooter-search/main/install-subtitle-finder.sh | bash
 #
-# Downloads two GitHub Release archives:
-#   subtitle-finder.tar.gz           prebuilt app layout (bin/conf/lib/...)
-#   subtitle-finder-frontend.tar.gz  frontend dist contents
-# then downloads docker-compose.yml and Docker files, builds the runtime image and starts it.
+# Downloads the GitHub Release archive subtitle-finder.tar.gz (app layout including
+# webapp/), then downloads docker-compose.yml and the Dockerfile, builds the runtime
+# image and starts it.
 set -euo pipefail
 
 REPO="seth-yang/fake-shooter-search"
@@ -13,7 +12,7 @@ BRANCH="${BRANCH:-main}"
 RAW_BASE="${RAW_BASE:-https://raw.githubusercontent.com/${REPO}/${BRANCH}}"
 RELEASE_API="https://api.github.com/repos/${REPO}/releases/latest"
 
-INSTALL_DIR="${INSTALL_DIR:-${HOME}/subtitle-finder-deploy}"
+INSTALL_DIR="${INSTALL_DIR:-${HOME}/subtitle-finder}"
 SRC_DIR="${INSTALL_DIR}/src"
 DATA_DIR="${DATA_DIR:-${INSTALL_DIR}/data}"
 MEDIA_HOST_DIR="${MEDIA_HOST_DIR:-${INSTALL_DIR}/media}"
@@ -57,7 +56,6 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 APP_RELEASE_URL="${APP_RELEASE_URL:-}"
-FRONTEND_RELEASE_URL="${FRONTEND_RELEASE_URL:-}"
 
 extract_asset_url () {
     local asset_name="$1"
@@ -73,34 +71,26 @@ extract_asset_url () {
     ' "$TMP_DIR/release.json" | sed 's/.*: *"//;s/"$//' | head -n 1
 }
 
-if [ -z "$APP_RELEASE_URL" ] || [ -z "$FRONTEND_RELEASE_URL" ]; then
+if [ -z "$APP_RELEASE_URL" ]; then
     echo "[3/7] Finding release assets"
     curl -fsSL "$RELEASE_API" -o "$TMP_DIR/release.json"
-    [ -z "$APP_RELEASE_URL" ] && APP_RELEASE_URL="$(extract_asset_url 'subtitle-finder.tar.gz')"
-    [ -z "$FRONTEND_RELEASE_URL" ] && FRONTEND_RELEASE_URL="$(extract_asset_url 'subtitle-finder-frontend.tar.gz')"
+    APP_RELEASE_URL="$(extract_asset_url 'subtitle-finder.tar.gz')"
 fi
 [ -n "$APP_RELEASE_URL" ] || fail "subtitle-finder.tar.gz not found in latest release; set APP_RELEASE_URL"
-[ -n "$FRONTEND_RELEASE_URL" ] || fail "subtitle-finder-frontend.tar.gz not found in latest release; set FRONTEND_RELEASE_URL"
 
-echo "[4/7] Downloading release artifacts"
+echo "[4/7] Downloading release artifact"
 curl -fsSL "$APP_RELEASE_URL" -o "$TMP_DIR/subtitle-finder.tar.gz"
-curl -fsSL "$FRONTEND_RELEASE_URL" -o "$TMP_DIR/subtitle-finder-frontend.tar.gz"
 tar -tzf "$TMP_DIR/subtitle-finder.tar.gz" > "$TMP_DIR/app.list"
-tar -tzf "$TMP_DIR/subtitle-finder-frontend.tar.gz" > "$TMP_DIR/frontend.list"
 grep -qE '(^|/)bin/subtitle-finder\.sh$' "$TMP_DIR/app.list" || fail "app archive has no bin/subtitle-finder.sh"
 grep -qE '(^|/)conf/subtitle-finder\.conf$' "$TMP_DIR/app.list" || fail "app archive has no conf/subtitle-finder.conf"
 grep -qE '(^|/)lib/[^/]+\.jar$' "$TMP_DIR/app.list" || fail "app archive has no lib/*.jar"
-grep -qE '(^|/)index\.html$' "$TMP_DIR/frontend.list" || fail "frontend archive has no index.html"
+grep -qE '(^|/)webapp/index\.html$' "$TMP_DIR/app.list" || fail "app archive has no webapp/index.html"
 
 echo "[5/7] Assembling Docker build context"
 rm -rf "$SRC_DIR"
 mkdir -p "$SRC_DIR/docker"
 cp "$TMP_DIR/subtitle-finder.tar.gz" "$SRC_DIR/subtitle-finder.tar.gz"
-cp "$TMP_DIR/subtitle-finder-frontend.tar.gz" "$SRC_DIR/subtitle-finder-frontend.tar.gz"
-for file in Dockerfile nginx.conf entrypoint.sh; do
-    curl -fsSL "${RAW_BASE}/docker/${file}" -o "$SRC_DIR/docker/$file"
-done
-chmod +x "$SRC_DIR/docker/entrypoint.sh"
+curl -fsSL "${RAW_BASE}/docker/Dockerfile" -o "$SRC_DIR/docker/Dockerfile"
 
 echo "[6/7] Writing .env"
 if [ -f "$INSTALL_DIR/.env" ]; then

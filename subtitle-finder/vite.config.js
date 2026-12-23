@@ -5,8 +5,9 @@ import Components from 'unplugin-vue-components/vite'
 import {NaiveUiResolver} from 'unplugin-vue-components/resolvers'
 import {fileURLToPath, URL} from 'node:url'
 
-const apiBase = (process.env.VITE_API_BASE || '/subtitle-finder').replace(/\/$/, '')
-const publicBase = apiBase ? `${apiBase}/` : '/'
+const apiBase = (process.env.VITE_API_BASE || '/subtitle-finder/apis').replace(/\/$/, '')
+const publicBaseRaw = (process.env.VITE_PUBLIC_BASE || '/subtitle-finder').replace(/\/$/, '')
+const publicBase = publicBaseRaw ? `${publicBaseRaw}/` : '/'
 const backendTarget = process.env.VITE_BACKEND_TARGET || 'http://127.0.0.1:56789'
 
 export default defineConfig (({command}) => ({

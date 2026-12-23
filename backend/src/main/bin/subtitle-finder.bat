@@ -175,15 +175,12 @@ set "STOP_PID=!PID!"
 echo stopping %APP_NAME%, pid !STOP_PID! ...
 cd /d "%BIN_DIR%"
 
-set "SHUTDOWN_TMP_DIR="
-if exist "%APP_HOME%\.embedded-httpd\tmp\.shutdown-port" set "SHUTDOWN_TMP_DIR=%APP_HOME%\.embedded-httpd\tmp"
-if not defined SHUTDOWN_TMP_DIR if exist "%RUN_DIR%\.shutdown-port" set "SHUTDOWN_TMP_DIR=%RUN_DIR%"
-if not defined SHUTDOWN_TMP_DIR if exist "%TEMP%\.shutdown-port" set "SHUTDOWN_TMP_DIR=%TEMP%"
-if not defined SHUTDOWN_TMP_DIR (
-    echo ERROR: .shutdown-port not found
+rem DSI 3.0.2 resolves .shutdown-port via FileUtil.getTempDir() = ${app.home}/tmp
+if not exist "%APP_HOME%\tmp\.shutdown-port" (
+    echo ERROR: .shutdown-port not found in %APP_HOME%\tmp
     exit /b 1
 )
-set "SHUTDOWN_OPTS=-Djava.io.tmpdir="%SHUTDOWN_TMP_DIR%" -Djdk.net.hosts.file="%SHUTDOWN_HOSTS_FILE%""
+set "SHUTDOWN_OPTS=-Dapp.home="%APP_HOME%" -Djdk.net.hosts.file="%SHUTDOWN_HOSTS_FILE%""
 "%JAVA%" %JAVA_OPTS% %SHUTDOWN_OPTS% -cp "%CLASSPATH%" %MAIN_CLASS% --shutdown
 if errorlevel 1 (
     echo ERROR: shutdown command failed
@@ -262,8 +259,9 @@ if errorlevel 1 (
     echo ERROR: cannot write %SHUTDOWN_HOSTS_FILE%
     exit /b 1
 )
-rem DSI's --shutdown client uses InetAddress.getLocalHost(); force loopback.
-set "DSI_OPTS=-Djava.io.tmpdir="%RUN_DIR%" -Djdk.net.hosts.file="%SHUTDOWN_HOSTS_FILE%""
+rem DSI 3.0.2 unifies java.io.tmpdir to ${app.home}/tmp and writes .shutdown-port there.
+rem Force loopback for the --shutdown client, and pin app.home for both server and client.
+set "DSI_OPTS=-Dapp.home="%APP_HOME%" -Djdk.net.hosts.file="%SHUTDOWN_HOSTS_FILE%""
 exit /b 0
 
 :usage

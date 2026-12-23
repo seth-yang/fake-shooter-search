@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-shot build: build release tarballs, then build the Docker image.
+# One-shot build: build the release tarball, then build the Docker image.
 # By default the current checkout is used; set CLONE_MODE=clone to clone into a temporary directory.
 # Override with environment variables:
 #   CLONE_MODE=auto|local|clone, REPO_DIR, REPO_URL, BRANCH, IMAGE,
@@ -77,10 +77,9 @@ fi
 [ -f "$SRC_DIR/docker/Dockerfile" ] || fail "not a subtitle-finder checkout: $SRC_DIR"
 [ -f "$SRC_DIR/build-release.sh" ] || fail "build-release.sh not found in $SRC_DIR"
 
-echo "[2/4] Building release artifacts"
+echo "[2/4] Building release artifact"
 bash "$SRC_DIR/build-release.sh"
 [ -f "$SRC_DIR/subtitle-finder.tar.gz" ] || fail "subtitle-finder.tar.gz was not generated"
-[ -f "$SRC_DIR/subtitle-finder-frontend.tar.gz" ] || fail "subtitle-finder-frontend.tar.gz was not generated"
 
 echo "[3/4] Building Docker image $IMAGE"
 docker build --file "$SRC_DIR/docker/Dockerfile" --tag "$IMAGE" "$SRC_DIR"

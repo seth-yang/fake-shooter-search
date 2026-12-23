@@ -2,9 +2,9 @@
 setlocal EnableExtensions EnableDelayedExpansion
 
 rem Build release artifacts:
-rem   .\build\                          staging directory
-rem   .\subtitle-finder.tar.gz          standalone app layout
-rem   .\subtitle-finder-frontend.tar.gz frontend dist contents
+rem   .\build\                 staging directory
+rem   .\subtitle-finder.tar.gz standalone app layout (including webapp\)
+rem   .\subtitle-finder.zip    same layout, zip format
 
 set "EXIT_CODE=1"
 set "SCRIPT_DIR=%~dp0"
@@ -38,7 +38,7 @@ if not exist "%MVN_CMD%" (
     goto :done
 )
 
-echo [1/5] Preparing build directory
+echo [1/4] Preparing build directory
 if exist "%BUILD_DIR%" (
     rmdir /S /Q "%BUILD_DIR%"
     if errorlevel 1 (
@@ -47,14 +47,14 @@ if exist "%BUILD_DIR%" (
     )
 )
 if exist "%ROOT_DIR%\subtitle-finder.tar.gz" del /F /Q "%ROOT_DIR%\subtitle-finder.tar.gz" >NUL 2>&1
-if exist "%ROOT_DIR%\subtitle-finder-frontend.tar.gz" del /F /Q "%ROOT_DIR%\subtitle-finder-frontend.tar.gz" >NUL 2>&1
+if exist "%ROOT_DIR%\subtitle-finder.zip" del /F /Q "%ROOT_DIR%\subtitle-finder.zip" >NUL 2>&1
 mkdir "%APP_DIR%\lib" "%APP_DIR%\database" "%APP_DIR%\downloaded" "%APP_DIR%\logs" "%APP_DIR%\run"
 if errorlevel 1 (
     echo ERROR: failed to create build directory
     goto :done
 )
 
-echo [2/5] Building frontend
+echo [2/4] Building frontend
 pushd "%ROOT_DIR%\subtitle-finder"
 if errorlevel 1 (
     echo ERROR: frontend directory not found: %ROOT_DIR%\subtitle-finder
@@ -82,7 +82,7 @@ if not exist "%ROOT_DIR%\subtitle-finder\dist\index.html" (
     goto :done
 )
 
-echo [3/5] Building backend
+echo [3/4] Building backend
 pushd "%ROOT_DIR%\backend"
 if errorlevel 1 (
     echo ERROR: backend directory not found: %ROOT_DIR%\backend
@@ -112,7 +112,7 @@ if not exist "%APP_DIR%\lib\*.jar" (
     goto :done
 )
 
-echo [4/5] Assembling app package
+echo [4/4] Assembling release package
 xcopy /E /I /Y "%ROOT_DIR%\backend\src\main\bin" "%APP_DIR%\bin" >NUL
 if errorlevel 1 (
     echo ERROR: failed to copy bin directory
@@ -123,6 +123,12 @@ if errorlevel 1 (
     echo ERROR: failed to copy conf directory
     goto :done
 )
+if exist "%APP_DIR%\webapp" rmdir /S /Q "%APP_DIR%\webapp" >NUL 2>&1
+xcopy /E /I /Y "%ROOT_DIR%\subtitle-finder\dist" "%APP_DIR%\webapp" >NUL
+if errorlevel 1 (
+    echo ERROR: failed to copy frontend dist to webapp
+    goto :done
+)
 pushd "%APP_DIR%"
 tar -czf "%ROOT_DIR%\subtitle-finder.tar.gz" .
 if errorlevel 1 (
@@ -130,14 +136,10 @@ if errorlevel 1 (
     echo ERROR: failed to create subtitle-finder.tar.gz
     goto :done
 )
-popd
-
-echo [5/5] Packaging frontend
-pushd "%ROOT_DIR%\subtitle-finder\dist"
-tar -czf "%ROOT_DIR%\subtitle-finder-frontend.tar.gz" .
+tar -a -cf "%ROOT_DIR%\subtitle-finder.zip" .
 if errorlevel 1 (
     popd
-    echo ERROR: failed to create subtitle-finder-frontend.tar.gz
+    echo ERROR: failed to create subtitle-finder.zip
     goto :done
 )
 popd
@@ -146,14 +148,14 @@ if not exist "%ROOT_DIR%\subtitle-finder.tar.gz" (
     echo ERROR: subtitle-finder.tar.gz was not generated
     goto :done
 )
-if not exist "%ROOT_DIR%\subtitle-finder-frontend.tar.gz" (
-    echo ERROR: subtitle-finder-frontend.tar.gz was not generated
+if not exist "%ROOT_DIR%\subtitle-finder.zip" (
+    echo ERROR: subtitle-finder.zip was not generated
     goto :done
 )
 
 echo Created:
 echo   %ROOT_DIR%\subtitle-finder.tar.gz
-echo   %ROOT_DIR%\subtitle-finder-frontend.tar.gz
+echo   %ROOT_DIR%\subtitle-finder.zip
 set "EXIT_CODE=0"
 
 :done

@@ -1,9 +1,8 @@
 # Usage:
 #   docker compose -f docker/docker-compose.yml up -d --build
 #
-# Before building the image, prepare these directories in the repository root:
-#   - subtitle-finder/dist/              output of `npm run build`
-#   - backend/target/dist/lib/           project jar plus all Maven dependencies
+# Before building the image, run ./build-release.sh in the repository root to produce:
+#   - subtitle-finder.tar.gz             standalone app layout (including webapp/)
 #
 # All relative paths are resolved from the directory containing this file.
 # Environment variables can be set in a .env file next to this compose file:
@@ -32,8 +31,8 @@ services:
         # Uncomment and adjust for non-root execution on Linux:
         user: "${UID:-1000}:${GID:-1000}"
         ports:
-            # nginx serves the UI on port 2280; the Java API stays internal on 56789
-            - "${HTTP_PORT:-2280}:2280"
+            # embedded-httpd serves both the UI and the /apis API on 56789
+            - "${HTTP_PORT:-2280}:56789"
         environment:
             TZ: ${TZ:-Asia/Shanghai}
             ASSRT_TOKEN: ${ASSRT_TOKEN:-}

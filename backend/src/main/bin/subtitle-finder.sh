@@ -45,9 +45,9 @@ prepare_dsi_opts () {
     local host_name
     host_name="$(hostname 2>/dev/null || echo localhost)"
     printf '127.0.0.1 %s localhost\n' "$host_name" > "$SHUTDOWN_HOSTS_FILE" || return 1
-    # DSI's --shutdown client uses InetAddress.getLocalHost(); force it to loopback,
-    # because the shutdown server only binds 127.0.0.1.
-    DSI_OPTS=("-Djava.io.tmpdir=$RUN_DIR" "-Djdk.net.hosts.file=$SHUTDOWN_HOSTS_FILE")
+    # DSI 3.0.2 unifies java.io.tmpdir to ${app.home}/tmp and writes .shutdown-port there.
+    # Pin app.home for both server and --shutdown client, and force loopback.
+    DSI_OPTS=("-Dapp.home=$APP_HOME" "-Djdk.net.hosts.file=$SHUTDOWN_HOSTS_FILE")
 }
 
 prepare_dsi_opts || exit 1
@@ -62,20 +62,6 @@ is_running() {
     local pid
     pid="$(read_pid)"
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
-}
-
-find_shutdown_tmpdir() {
-    local dir file mtime latest_dir="" latest_time=-1
-    for dir in "$APP_HOME/.embedded-httpd/tmp" "$RUN_DIR" "${TMPDIR:-/tmp}"; do
-        file="$dir/.shutdown-port"
-        [ -f "$file" ] || continue
-        mtime="$(stat -c %Y "$file" 2>/dev/null || stat -f %m "$file" 2>/dev/null || echo 0)"
-        if [ -z "$latest_dir" ] || [ "$mtime" -gt "$latest_time" ]; then
-            latest_dir="$dir"
-            latest_time="$mtime"
-        fi
-    done
-    printf '%s' "$latest_dir"
 }
 
 start_app() {
@@ -110,7 +96,7 @@ start_app() {
 }
 
 stop_app() {
-    local pid rc waited timeout shutdown_tmp_dir
+    local pid rc waited timeout
     local -a shutdown_opts
     pid="$(read_pid)"
     if [ -z "$pid" ]; then
@@ -126,12 +112,12 @@ stop_app() {
     echo "stopping $APP_NAME (pid $pid) ..."
     cd "$BIN_DIR" || return 1
 
-    shutdown_tmp_dir="$(find_shutdown_tmpdir)"
-    if [ -z "$shutdown_tmp_dir" ]; then
-        echo "ERROR: .shutdown-port not found in $APP_HOME/.embedded-httpd/tmp, $RUN_DIR or ${TMPDIR:-/tmp}" >&2
+    # DSI 3.0.2 resolves .shutdown-port via FileUtil.getTempDir() = ${app.home}/tmp
+    if [ ! -f "$APP_HOME/tmp/.shutdown-port" ]; then
+        echo "ERROR: .shutdown-port not found in $APP_HOME/tmp" >&2
         return 1
     fi
-    shutdown_opts=("-Djava.io.tmpdir=$shutdown_tmp_dir" "-Djdk.net.hosts.file=$SHUTDOWN_HOSTS_FILE")
+    shutdown_opts=("-Dapp.home=$APP_HOME" "-Djdk.net.hosts.file=$SHUTDOWN_HOSTS_FILE")
     "$JAVA" $JAVA_OPTS "${shutdown_opts[@]}" -cp "$CLASSPATH" "$MAIN_CLASS" --shutdown
     rc=$?
     if [ "$rc" -ne 0 ]; then

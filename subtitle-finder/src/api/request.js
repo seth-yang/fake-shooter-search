@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_API_BASE || '/subtitle-finder').replace(/\/$/, '')
+const API_BASE = (import.meta.env.VITE_API_BASE || '/subtitle-finder/apis').replace(/\/$/, '')
 
 export const formHeaders = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }
 

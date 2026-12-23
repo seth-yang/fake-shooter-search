@@ -10,14 +10,13 @@ A self-hosted subtitle search and download tool. It watches media repositories o
 curl -fsSL https://raw.githubusercontent.com/seth-yang/fake-shooter-search/main/install-subtitle-finder.sh | bash
 ```
 
-The installer downloads `install-subtitle-finder.sh` and `docker/docker-compose.yml` into `$HOME/subtitle-finder-deploy`, then downloads two GitHub Release archives, builds the runtime image, and starts the container. No Node.js or Java is needed on the host.
+The installer downloads `install-subtitle-finder.sh` and `docker/docker-compose.yml` into `$HOME/subtitle-finder`, then downloads the GitHub Release archive, builds the runtime image, and starts the container. No Node.js, Java, or nginx is needed on the host.
 
-- `subtitle-finder.tar.gz`: `bin/`, `conf/`, `lib/`, `database/`, `downloaded/`, `logs/`, `run/`
-- `subtitle-finder-frontend.tar.gz`: contents of `subtitle-finder/dist/`
+- `subtitle-finder.tar.gz` (or `subtitle-finder.zip` for Windows): `bin/`, `conf/`, `lib/`, `webapp/` (contents of `subtitle-finder/dist/`), `database/`, `downloaded/`, `logs/`, `run/`
 
 Default URL: `http://<host>:2280/subtitle-finder/`
 
-Common overrides: `APP_RELEASE_URL`, `FRONTEND_RELEASE_URL`, `INSTALL_DIR`, `MEDIA_HOST_DIR`, `HTTP_PORT`, `ASSRT_TOKEN`, `TZ`, `BRANCH`.
+Common overrides: `APP_RELEASE_URL`, `INSTALL_DIR`, `MEDIA_HOST_DIR`, `HTTP_PORT`, `ASSRT_TOKEN`, `TZ`, `BRANCH`.
 
 ## Build release artifacts
 
@@ -31,7 +30,7 @@ From a development checkout with Node.js, Maven and JDK 21:
 build-release.bat
 ```
 
-This creates `./build/`, `./subtitle-finder.tar.gz`, and `./subtitle-finder-frontend.tar.gz`. Upload the two tarballs as assets on a GitHub Release.
+This creates `./build/`, `./subtitle-finder.tar.gz` and `./subtitle-finder.zip` (both including `webapp/`). Upload them as assets on a GitHub Release.
 
 ## Features
 
@@ -83,7 +82,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the UI at `http://localhost:5173` and proxies `/subtitle-finder` to `http://127.0.0.1:56789` by default. Override the proxy target with `VITE_BACKEND_TARGET`; override the API base path with `VITE_API_BASE`. Production builds use `VITE_API_BASE` as the asset/router base as well (default `/subtitle-finder/`), which is required when the app is served under the backend context path.
+Vite serves the UI at `http://localhost:5173` and proxies `/subtitle-finder/apis` to `http://127.0.0.1:56789` by default. Override the proxy target with `VITE_BACKEND_TARGET`, the API base path with `VITE_API_BASE` (default `/subtitle-finder/apis`), and the asset/router base with `VITE_PUBLIC_BASE` (default `/subtitle-finder/`). The asset/router base must match the backend context path `/subtitle-finder` (and the embedded httpd webapp root `webapp/`), while the API base must match `embedded.httpd.api-mapping` (`/apis` by default).
 
 For a production build:
 
@@ -153,8 +152,8 @@ Useful environment variables:
 Open:
 
 ```text
-http://<host>:56789/subtitle-finder/   # native deployment
-http://<host>:2280/subtitle-finder/    # Docker Compose deployment
+http://<host>:56789/subtitle-finder/   # native deployment (or HTTP_PORT set by install-application.sh)
+http://<host>:2280/subtitle-finder/    # Docker Compose deployment (HTTP_PORT maps to 56789)
 ```
 
 The initial administrator account is:
@@ -208,9 +207,9 @@ The equivalent environment variable is `MEDIA_ROOTS`. Paths outside the configur
 
 ## Docker notes
 
-`docker/docker-compose.yml` builds an image from `docker/Dockerfile`. The image installs nginx: it serves the frontend from `/usr/share/nginx/html/subtitle-finder` on container port 2280 and proxies `/subtitle-finder/(user|manage|api)/` to the Java backend on internal port 56789. Static files are therefore handled by nginx, including extensionless resources. Host `HTTP_PORT` maps to nginx port 2280; only persistent data and the media directory are bind-mounted. If you enable the `user` setting, the image files are chowned at build time using `APP_UID`/`APP_GID` (Compose passes `UID`/`GID`), but the host `DATA_DIR` directories still need to be writable by that UID/GID.
+`docker/docker-compose.yml` builds an image from `docker/Dockerfile`. The image contains only the JRE and the extracted release archive: `subtitle-finder.tar.gz` goes to `/opt/subtitle-finder` (with the frontend in `/opt/subtitle-finder/webapp`). DSI 3.0.2's embedded httpd serves both the static frontend (including extensionless SPA routes) and the `/subtitle-finder/apis/` backend on container port 56789, so no nginx is required. Host `HTTP_PORT` maps to container port 56789; only persistent data and the media directory are bind-mounted. If you enable the `user` setting, the image files are chowned at build time using `APP_UID`/`APP_GID` (Compose passes `UID`/`GID`), but the host `DATA_DIR` directories still need to be writable by that UID/GID.
 
-The Dockerfile copies `subtitle-finder.tar.gz` and `subtitle-finder-frontend.tar.gz` from the repository root and extracts them inside the image. Run `./build-release.sh` first if you build manually; no Node.js or Java is needed inside the Docker build itself.
+Run `./build-release.sh` first if you build manually; no Node.js, Java, or nginx is needed inside the Docker build itself.
 
 Create `docker/.env` if you want to override defaults:
 

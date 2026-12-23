@@ -42,7 +42,7 @@
         "shortOption": "p",
         "longOption": "httpd-port",
         "requireValue": true,
-        "defaultValue": "56789",
+        "defaultValue": "2280",
         "propKey": "embedded.httpd.port",
         "description": "which port the embedded httpd server will listen on"
     },

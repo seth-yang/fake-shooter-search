@@ -4,20 +4,47 @@
 
 一个自托管的字幕搜索与下载工具。它按计划扫描媒体仓库，通过 ASSRT 搜索匹配字幕，选择最合适的结果下载，并保存到视频文件同目录。
 
-## 一键安装（仅需 Docker）
+# 安装和运行
+## 作为独立应用程序运行
 
+作为独立应用程序运行时，不需要额外安装 Web 服务器：DSI 3.0.2 内置的 embedded httpd 会同时提供前端静态资源（含无扩展名的 SPA 路由）和 `/subtitle-finder/apis/` 后端接口。
+您只需要 java 21 来运行后端程序：
+```bash
+sudo apt -y install openjdk-21-jre-headless
+```
+
+下载 `完整包` ([https://github.com/seth-yang/fake-shooter-search/releases/download/v1.0.0/subtitle-finder.tar.gz](https://github.com/seth-yang/fake-shooter-search/releases/download/v1.0.0/subtitle-finder.tar.gz))，其中已包含前端产物
+```bash
+cd $HOME
+mkdir subtitle-finder-installer && cd subtitle-finder-installer 
+wget -O subtitle-finder.tar.gz https://github.com/seth-yang/fake-shooter-search/releases/download/v1.0.0/subtitle-finder.tar.gz
+tar zxf subtitle-finder.tar.gz -C ../subtitle-finder
+../subtitle-finder/bin/subtitle-finder.sh start
+```
+
+前端位于 `$HOME/subtitle-finder/webapp`（即 `bin/` 的上一级 `webapp/`），由内置 httpd 直接提供，访问 `http://<主机>:56789/subtitle-finder/`。
+
+## 一键安装 Docker
+
+### 安装 docker 环境
+若您还没有 docker 环境请先安装 docker
+```bash
+sudo apt -y install docker.io docker-compose
+sudo usermod -aG docker ${USER}
+sudo systemctl reboot
+```
+一键安装应用
 ```bash
 curl -fsSL https://raw.githubusercontent.com/seth-yang/fake-shooter-search/main/install-subtitle-finder.sh | bash
 ```
 
-安装脚本会把 `install-subtitle-finder.sh` 和 `docker/docker-compose.yml` 下载到 `$HOME/subtitle-finder-deploy`，再下载两个 GitHub Release 归档、构建运行镜像并启动容器。宿主机不需要 Node.js 或 Java。
+安装脚本会把 `install-subtitle-finder.sh` 和 `docker/docker-compose.yml` 下载到 `$HOME/subtitle-finder`，再下载 GitHub Release 归档、构建运行镜像并启动容器。
 
-- `subtitle-finder.tar.gz`：`bin/`、`conf/`、`lib/`、`database/`、`downloaded/`、`logs/`、`run/`
-- `subtitle-finder-frontend.tar.gz`：`subtitle-finder/dist/` 的内容
+- `subtitle-finder.tar.gz`（Windows 也可用 `subtitle-finder.zip`）：`bin/`、`conf/`、`lib/`、`webapp/`（`subtitle-finder/dist/` 的内容）、`database/`、`downloaded/`、`logs/`、`run/`
 
 默认访问地址：`http://<主机>:2280/subtitle-finder/`
 
-常用覆盖变量：`APP_RELEASE_URL`、`FRONTEND_RELEASE_URL`、`INSTALL_DIR`、`MEDIA_HOST_DIR`、`HTTP_PORT`、`ASSRT_TOKEN`、`TZ`、`BRANCH`。
+常用覆盖变量：`APP_RELEASE_URL`、`INSTALL_DIR`、`MEDIA_HOST_DIR`、`HTTP_PORT`、`ASSRT_TOKEN`、`TZ`、`BRANCH`。
 
 ## 构建 Release 产物
 
@@ -31,7 +58,7 @@ curl -fsSL https://raw.githubusercontent.com/seth-yang/fake-shooter-search/main/
 build-release.bat
 ```
 
-脚本会生成 `./build/`、`./subtitle-finder.tar.gz` 和 `./subtitle-finder-frontend.tar.gz`。把这两个 tarball 作为 GitHub Release 资产上传即可。
+脚本会生成 `./build/`、`./subtitle-finder.tar.gz` 和 `./subtitle-finder.zip`（均含 `webapp/`）。把它们作为 GitHub Release 资产上传即可。
 
 ## 功能特性
 
@@ -83,7 +110,7 @@ npm install
 npm run dev
 ```
 
-Vite 默认在 `http://localhost:5173` 提供界面，并把 `/subtitle-finder` 代理到 `http://127.0.0.1:56789`。可以用 `VITE_BACKEND_TARGET` 修改代理目标，用 `VITE_API_BASE` 修改 API 基础路径。生产构建也会用 `VITE_API_BASE` 作为静态资源与路由的基础路径（默认 `/subtitle-finder/`），这是应用在后端 context-path 下正常工作的必要条件。
+Vite 默认在 `http://localhost:5173` 提供界面，并把 `/subtitle-finder/apis` 代理到 `http://127.0.0.1:56789`。可以用 `VITE_BACKEND_TARGET` 修改代理目标，用 `VITE_API_BASE` 修改 API 基础路径（默认 `/subtitle-finder/apis`），用 `VITE_PUBLIC_BASE` 修改静态资源与路由的基础路径（默认 `/subtitle-finder/`）。静态资源/路由前缀需与后端 context-path `/subtitle-finder`（以及内置 httpd 的 `webapp/` 静态目录）一致，API 前缀需与 `embedded.httpd.api-mapping`（默认 `/apis`）一致。
 
 构建前端：
 
@@ -153,8 +180,8 @@ Windows 使用 `subtitle-finder.bat`，命令相同。
 访问：
 
 ```text
-http://<主机>:56789/subtitle-finder/   # 原生部署
-http://<主机>:2280/subtitle-finder/    # Docker Compose 部署
+http://<主机>:56789/subtitle-finder/   # 原生部署（或由 install-application.sh 设置 HTTP_PORT）
+http://<主机>:2280/subtitle-finder/    # Docker Compose 部署（HTTP_PORT 映射到 56789）
 ```
 
 初始管理员账号：
@@ -208,9 +235,9 @@ set MEDIA_ROOTS=D:\media,E:\shows
 
 ## Docker 说明
 
-`docker/docker-compose.yml` 会通过 `docker/Dockerfile` 构建镜像。镜像中安装 nginx：前端产物复制到 `/usr/share/nginx/html/subtitle-finder`，由 nginx 在容器 2280 端口提供静态资源；`/subtitle-finder/(user|manage|api)/` 会代理到内部 56789 端口的 Java 后端。这样静态资源（包括无扩展名文件）完全由 nginx 处理。宿主机 `HTTP_PORT` 映射到 nginx 的 2280 端口；只有持久化数据和媒体目录使用宿主机挂载。如果启用了 `user` 设置，镜像内文件会在构建时按 `APP_UID`/`APP_GID` 设置属主（Compose 会传入 `UID`/`GID`），但宿主机 `DATA_DIR` 目录仍需对该 UID/GID 可写。
+`docker/docker-compose.yml` 会通过 `docker/Dockerfile` 构建镜像。镜像只包含 JRE 和解压后的 Release 产物：`subtitle-finder.tar.gz` 解压到 `/opt/subtitle-finder`（前端在 `/opt/subtitle-finder/webapp`）。DSI 3.0.2 内置的 embedded httpd 在容器 56789 端口同时提供前端静态资源（含无扩展名的 SPA 路由）和 `/subtitle-finder/apis/` 后端接口，无需 nginx。宿主机 `HTTP_PORT` 映射到容器 56789 端口；只有持久化数据和媒体目录使用宿主机挂载。如果启用了 `user` 设置，镜像内文件会在构建时按 `APP_UID`/`APP_GID` 设置属主（Compose 会传入 `UID`/`GID`），但宿主机 `DATA_DIR` 目录仍需对该 UID/GID 可写。
 
-Dockerfile 直接复制仓库根目录的 `subtitle-finder.tar.gz` 和 `subtitle-finder-frontend.tar.gz` 并在镜像内解压。手动构建前先执行 `./build-release.sh` 生成这两个包；Docker 构建阶段本身不需要 Node.js 或 Java。
+手动构建前先执行 `./build-release.sh` 生成这两个包；Docker 构建阶段本身不需要 Node.js、Java 或 nginx。
 
 需要覆盖默认值时，创建 `docker/.env`：
 

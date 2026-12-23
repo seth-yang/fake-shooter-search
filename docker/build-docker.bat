@@ -165,12 +165,13 @@ if not exist "%LIB_DIR%\*.jar" (
     goto :done
 )
 
-echo [4/6] Packaging release tarballs
+echo [4/6] Packaging release tarball
 set "APP_STAGE=%SRC_DIR%\build\app"
 if exist "%APP_STAGE%" rmdir /S /Q "%APP_STAGE%" >NUL 2>&1
-mkdir "%APP_STAGE%\lib" "%APP_STAGE%\database" "%APP_STAGE%\downloaded" "%APP_STAGE%\logs" "%APP_STAGE%\run" >NUL 2>&1
+mkdir "%APP_STAGE%\lib" "%APP_STAGE%\database" "%APP_STAGE%\downloaded" "%APP_STAGE%\logs" "%APP_STAGE%\run" "%APP_STAGE%\webapp" >NUL 2>&1
 xcopy /E /I /Y "%SRC_DIR%\backend\src\main\bin" "%APP_STAGE%\bin" >NUL
 xcopy /E /I /Y "%SRC_DIR%\backend\src\main\conf" "%APP_STAGE%\conf" >NUL
+xcopy /E /I /Y "%SRC_DIR%\subtitle-finder\dist" "%APP_STAGE%\webapp" >NUL
 for %%J in ("%LIB_DIR%\*.jar") do copy /Y "%%~fJ" "%APP_STAGE%\lib\" >NUL
 pushd "%APP_STAGE%"
 tar -czf "%SRC_DIR%\subtitle-finder.tar.gz" .
@@ -180,20 +181,8 @@ if errorlevel 1 (
     goto :done
 )
 popd
-pushd "%SRC_DIR%\subtitle-finder\dist"
-tar -czf "%SRC_DIR%\subtitle-finder-frontend.tar.gz" .
-if errorlevel 1 (
-    popd
-    echo ERROR: failed to package subtitle-finder-frontend.tar.gz
-    goto :done
-)
-popd
 if not exist "%SRC_DIR%\subtitle-finder.tar.gz" (
     echo ERROR: subtitle-finder.tar.gz was not generated
-    goto :done
-)
-if not exist "%SRC_DIR%\subtitle-finder-frontend.tar.gz" (
-    echo ERROR: subtitle-finder-frontend.tar.gz was not generated
     goto :done
 )
 
