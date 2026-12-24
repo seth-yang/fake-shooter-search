@@ -3,8 +3,9 @@
 #   curl -fsSL https://raw.githubusercontent.com/seth-yang/fake-shooter-search/main/install-subtitle-finder.sh | bash
 #
 # Downloads the GitHub Release archive subtitle-finder.tar.gz (app layout including
-# webapp/), then downloads docker-compose.yml and the Dockerfile, builds the runtime
-# image and starts it.
+# webapp/), installs Docker on Debian/Ubuntu (apt), Fedora/RHEL (dnf/yum), Arch
+# (pacman) and openSUSE (zypper) if missing, then downloads docker-compose.yml and
+# the Dockerfile, builds the runtime image and starts it.
 set -euo pipefail
 
 REPO="seth-yang/fake-shooter-search"
@@ -31,14 +32,128 @@ require_command () {
     command -v "$1" >/dev/null 2>&1 || fail "$1 not found in PATH"
 }
 
+run_root () {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif command -v sudo >/dev/null 2>&1; then
+        sudo "$@"
+    else
+        fail "sudo is required to install packages"
+    fi
+}
+
+detect_pkg_manager () {
+    if command -v apt-get >/dev/null 2>&1; then
+        printf 'apt'
+    elif command -v dnf >/dev/null 2>&1; then
+        printf 'dnf'
+    elif command -v yum >/dev/null 2>&1; then
+        printf 'yum'
+    elif command -v pacman >/dev/null 2>&1; then
+        printf 'pacman'
+    elif command -v zypper >/dev/null 2>&1; then
+        printf 'zypper'
+    else
+        fail "no supported package manager found (apt-get, dnf, yum, pacman, zypper); install Docker, curl and tar manually"
+    fi
+}
+
+ensure_base_packages () {
+    local missing=()
+    command -v curl >/dev/null 2>&1 || missing+=(curl)
+    command -v tar >/dev/null 2>&1 || missing+=(tar)
+    [ ${#missing[@]} -eq 0 ] && return 0
+
+    echo "[0/7] Installing base packages (${missing[*]})"
+    case "$PKG_MANAGER" in
+        apt)
+            run_root apt-get update
+            run_root apt-get install -y "${missing[@]}"
+            ;;
+        dnf|yum)
+            run_root "$PKG_MANAGER" install -y "${missing[@]}"
+            ;;
+        pacman)
+            run_root pacman -Syu --noconfirm --needed "${missing[@]}"
+            ;;
+        zypper)
+            run_root zypper --non-interactive install "${missing[@]}"
+            ;;
+    esac
+}
+
+install_docker () {
+    echo "[0/7] Installing Docker ($PKG_MANAGER)"
+    case "$PKG_MANAGER" in
+        apt)
+            run_root apt-get update
+            run_root apt-get install -y docker.io
+            if apt-cache show docker-compose-v2 >/dev/null 2>&1; then
+                run_root apt-get install -y docker-compose-v2
+            else
+                run_root apt-get install -y docker-compose || true
+            fi
+            ;;
+        dnf|yum)
+            local os_id=""
+            if [ -r /etc/os-release ]; then
+                # shellcheck disable=SC1091
+                . /etc/os-release
+                os_id="${ID:-}"
+            fi
+            local repo_url="https://download.docker.com/linux/centos/docker-ce.repo"
+            case "$os_id" in
+                fedora) repo_url="https://download.docker.com/linux/fedora/docker-ce.repo" ;;
+            esac
+            if [ "$PKG_MANAGER" = dnf ]; then
+                run_root dnf install -y dnf-plugins-core
+                run_root dnf config-manager --add-repo "$repo_url"
+            else
+                run_root yum install -y yum-utils
+                run_root yum-config-manager --add-repo "$repo_url"
+            fi
+            run_root "$PKG_MANAGER" install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+            ;;
+        pacman)
+            run_root pacman -Syu --noconfirm --needed docker docker-compose
+            ;;
+        zypper)
+            run_root zypper --non-interactive install docker docker-compose
+            ;;
+    esac
+
+    if command -v systemctl >/dev/null 2>&1; then
+        run_root systemctl enable --now docker 2>/dev/null || true
+    fi
+    if [ "$(id -u)" -ne 0 ] && command -v usermod >/dev/null 2>&1; then
+        run_root usermod -aG docker "$(id -un)" 2>/dev/null || true
+        echo "NOTE: $(id -un) was added to the docker group; run 'newgrp docker' or log in again to use docker without sudo."
+    fi
+}
+
+PKG_MANAGER="$(detect_pkg_manager)"
+ensure_base_packages
 require_command curl
 require_command tar
+
+if ! command -v docker >/dev/null 2>&1; then
+    install_docker
+fi
 require_command docker
 
-if docker compose version >/dev/null 2>&1; then
-    COMPOSE=(docker compose)
+DOCKER_BIN=docker
+if ! docker info >/dev/null 2>&1 && [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1; then
+    DOCKER_BIN="sudo docker"
+fi
+
+if $DOCKER_BIN compose version >/dev/null 2>&1; then
+    COMPOSE=($DOCKER_BIN compose)
 elif command -v docker-compose >/dev/null 2>&1; then
-    COMPOSE=(docker-compose)
+    if [ "$DOCKER_BIN" != "docker" ]; then
+        COMPOSE=(sudo docker-compose)
+    else
+        COMPOSE=(docker-compose)
+    fi
 else
     fail "Docker Compose not found (install docker compose plugin or docker-compose)"
 fi

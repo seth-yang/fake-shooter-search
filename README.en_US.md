@@ -18,8 +18,8 @@ A self-hosted subtitle search and download tool. It watches media repositories o
 ## 1. One-line install (bare metal)
 
 > [!WARNING]
-> **This installer modifies system packages: it installs `openjdk-21-jre-headless` (the Java 21 runtime) and `curl` via `apt-get`, and requires `sudo` / root privileges.**
-> It targets Debian / Ubuntu-like systems. Make sure you accept installing these packages before running the command below.
+> **This installer modifies system packages: it installs the Java 21 runtime and `curl` via the system package manager, and requires `sudo` / root privileges.**
+> It detects Debian/Ubuntu (apt), Fedora/RHEL (dnf/yum), Arch (pacman), and openSUSE (zypper) automatically; the JRE package is `openjdk-21-jre-headless` (apt), `java-21-openjdk-headless` (dnf/yum/zypper), or `jdk21-openjdk` (pacman). Make sure you accept installing these packages before running the command below.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/seth-yang/fake-shooter-search/main/install-application.sh | bash
@@ -35,7 +35,7 @@ Environment overrides (prefix the command, e.g. `HTTP_PORT=3000 curl ... | bash`
 | `HTTP_PORT` | `2280` | HTTP port, written into `conf/subtitle-finder.conf` |
 | `VERSION` | empty (latest) | Release version, e.g. `v1.0.0` |
 | `APP_RELEASE_URL` | auto-resolved | Direct URL to `subtitle-finder.tar.gz` |
-| `JAVA_PACKAGE` | `openjdk-21-jre-headless` | apt package name for the JRE |
+| `JAVA_PACKAGE` | auto-selected by distro | Override the JRE package name (apt: `openjdk-21-jre-headless`; dnf/yum/zypper: `java-21-openjdk-headless`; pacman: `jdk21-openjdk`) |
 
 ### Start / stop the application
 
@@ -102,7 +102,7 @@ Start/stop commands are the same as in [1. Start / stop the application](#start-
 ## 3. One-line install (Docker)
 
 > [!NOTE]
-> The target host **must already have Docker and Docker Compose** installed (`docker compose` plugin or `docker-compose`), and the current user must be allowed to run `docker`. If not, on Debian/Ubuntu:
+> The script auto-detects the package manager (apt / dnf / yum / pacman / zypper). If **Docker is not installed**, it installs Docker and Docker Compose and enables the service (requires `sudo` / root); otherwise it uses the existing installation. You can also install it yourself beforehand, e.g. on Debian/Ubuntu:
 > ```bash
 > sudo apt -y install docker.io docker-compose-v2
 > sudo usermod -aG docker "$USER"   # takes effect after re-login

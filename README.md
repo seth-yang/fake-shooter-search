@@ -18,8 +18,8 @@
 ## 1. 一键安装独立应用（裸机）
 
 > [!WARNING]
-> **安装脚本会修改系统软件：它将通过 `apt-get` 为你的系统安装 `openjdk-21-jre-headless`（Java 21 运行时）和 `curl`，并需要 `sudo` / root 权限。**
-> 该脚本面向 Debian / Ubuntu 类系统，请先确认可以接受安装上述系统包，再执行下面的命令。
+> **安装脚本会修改系统软件：它会通过系统的包管理器为你的系统安装 Java 21 运行时和 `curl`，并需要 `sudo` / root 权限。**
+> 自动识别 Debian/Ubuntu（apt）、Fedora/RHEL（dnf/yum）、Arch（pacman）、openSUSE（zypper）等发行版；对应安装的包为 `openjdk-21-jre-headless`（apt）、`java-21-openjdk-headless`（dnf/yum/zypper）、`jdk21-openjdk`（pacman）。请先确认可以接受安装上述系统包，再执行下面的命令。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/seth-yang/fake-shooter-search/main/install-application.sh | bash
@@ -35,7 +35,7 @@ curl -fsSL https://raw.githubusercontent.com/seth-yang/fake-shooter-search/main/
 | `HTTP_PORT` | `2280` | HTTP 监听端口，会写入 `conf/subtitle-finder.conf` |
 | `VERSION` | 空（latest） | 指定 Release 版本号，如 `v1.0.0` |
 | `APP_RELEASE_URL` | 自动解析 | 直接指定 `subtitle-finder.tar.gz` 下载地址 |
-| `JAVA_PACKAGE` | `openjdk-21-jre-headless` | apt 安装的 JRE 包名 |
+| `JAVA_PACKAGE` | 按发行版自动选择 | 覆盖要安装的 JRE 包名（apt: `openjdk-21-jre-headless`；dnf/yum/zypper: `java-21-openjdk-headless`；pacman: `jdk21-openjdk`） |
 
 ### 启停应用
 
@@ -102,7 +102,7 @@ subtitle-finder/
 ## 3. 一键安装 Docker
 
 > [!NOTE]
-> 目标环境**必须已安装 Docker 与 Docker Compose**（`docker compose` 插件或 `docker-compose`），且当前用户有权限执行 `docker` 命令。若尚未安装，Debian/Ubuntu 可参考：
+> 脚本会自动识别包管理器（apt / dnf / yum / pacman / zypper）。若目标环境**尚未安装 Docker**，脚本会自动安装 Docker 与 Docker Compose 并启用服务（需要 `sudo` / root 权限）；若已安装则直接使用。也可自行预先安装，例如 Debian/Ubuntu：
 > ```bash
 > sudo apt -y install docker.io docker-compose-v2
 > sudo usermod -aG docker "$USER"   # 重新登录后生效

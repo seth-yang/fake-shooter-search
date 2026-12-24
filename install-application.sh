@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Bare-metal installer for subtitle-finder on Debian/Ubuntu-like systems.
-# Installs JRE, places the prebuilt app in $INSTALL_DIR and the frontend in
-# $INSTALL_DIR/webapp (served by the embedded httpd), then starts the app.
+# Bare-metal installer for subtitle-finder on Debian/Ubuntu (apt),
+# Fedora/RHEL (dnf/yum), Arch (pacman) and openSUSE (zypper) systems.
+# Installs JRE 21, places the prebuilt app in $INSTALL_DIR (frontend in
+# $INSTALL_DIR/webapp, served by the embedded httpd), then starts the app.
 set -euo pipefail
 
 REPO="${REPO:-seth-yang/fake-shooter-search}"
@@ -9,7 +10,7 @@ RELEASE_API="https://api.github.com/repos/${REPO}/releases/latest"
 VERSION="${VERSION:-}"
 INSTALL_DIR="${INSTALL_DIR:-${HOME}/subtitle-finder}"
 HTTP_PORT="${HTTP_PORT:-2280}"
-JAVA_PACKAGE="${JAVA_PACKAGE:-openjdk-21-jre-headless}"
+JAVA_PACKAGE="${JAVA_PACKAGE:-}"
 APP_RELEASE_URL="${APP_RELEASE_URL:-}"
 
 fail () {
@@ -31,6 +32,50 @@ run_root () {
     fi
 }
 
+detect_pkg_manager () {
+    if command -v apt-get >/dev/null 2>&1; then
+        printf 'apt'
+    elif command -v dnf >/dev/null 2>&1; then
+        printf 'dnf'
+    elif command -v yum >/dev/null 2>&1; then
+        printf 'yum'
+    elif command -v pacman >/dev/null 2>&1; then
+        printf 'pacman'
+    elif command -v zypper >/dev/null 2>&1; then
+        printf 'zypper'
+    else
+        fail "no supported package manager found (apt-get, dnf, yum, pacman, zypper); install Java 21 and curl manually"
+    fi
+}
+
+PKG_MANAGER="$(detect_pkg_manager)"
+
+install_packages () {
+    local java_pkg="${JAVA_PACKAGE:-}"
+    if [ -z "$java_pkg" ]; then
+        case "$PKG_MANAGER" in
+            apt)    java_pkg="openjdk-21-jre-headless" ;;
+            dnf|yum|zypper) java_pkg="java-21-openjdk-headless" ;;
+            pacman) java_pkg="jdk21-openjdk" ;;
+        esac
+    fi
+    case "$PKG_MANAGER" in
+        apt)
+            run_root apt-get update
+            run_root apt-get install -y "$java_pkg" curl
+            ;;
+        dnf|yum)
+            run_root "$PKG_MANAGER" install -y "$java_pkg" curl
+            ;;
+        pacman)
+            run_root pacman -Syu --noconfirm --needed "$java_pkg" curl
+            ;;
+        zypper)
+            run_root zypper --non-interactive install "$java_pkg" curl
+            ;;
+    esac
+}
+
 case "$HTTP_PORT" in
     ''|*[!0-9]*)
         fail "invalid HTTP_PORT: $HTTP_PORT"
@@ -38,9 +83,8 @@ case "$HTTP_PORT" in
 esac
 [ "$HTTP_PORT" -ge 1 ] && [ "$HTTP_PORT" -le 65535 ] || fail "invalid HTTP_PORT: $HTTP_PORT"
 
-echo "[1/5] Installing packages"
-run_root apt-get update
-run_root apt-get install -y "$JAVA_PACKAGE" curl
+echo "[1/5] Installing packages ($PKG_MANAGER)"
+install_packages
 
 require_command curl
 require_command tar
